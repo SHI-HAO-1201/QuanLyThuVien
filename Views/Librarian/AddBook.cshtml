@@ -1,0 +1,124 @@
+@model HDT_v2.Models.BookInput
+@{
+    Layout = "_LayoutLibrarian";
+    ViewData["Title"] = "Thêm tài liệu mới";
+}
+
+<div class="page-heading d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <span class="admin-kicker">BIÊN MỤC & BỔ SUNG</span>
+        <h1>Thêm tài liệu mới vào thư viện</h1>
+        <p>Khai báo thông tin thư mục, xác định số lượng bản sao ban đầu và vị trí kệ sách.</p>
+    </div>
+    <a asp-action="Catalog" class="btn-outline-sgu">
+        ← Quay lại danh mục
+    </a>
+</div>
+
+<form asp-action="AddBook" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+    <div class="row g-4">
+        <!-- Cột trái: Thông tin biên mục tài liệu -->
+        <div class="col-lg-8 col-md-12">
+            <section class="admin-card">
+                <div class="admin-card-heading mb-3">
+                    <div>
+                        <span class="admin-kicker">THƯ MỤC HỌC LIỆU</span>
+                        <h2>Thông tin biên mục</h2>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-8 col-sm-12">
+                        <label asp-for="Title" class="form-label fw-bold small">Nhan đề sách / Tài liệu *</label>
+                        <input asp-for="Title" class="form-control" placeholder="VD: Lập trình Hướng đối tượng với C# và .NET" required autofocus/>
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                        <label asp-for="ISBN" class="form-label fw-bold small">Mã ISBN</label>
+                        <input asp-for="ISBN" class="form-control" placeholder="978-604-000-000-0"/>
+                    </div>
+
+                    <div class="col-md-6 col-sm-12">
+                        <label asp-for="Author" class="form-label fw-bold small">Tác giả biên soạn *</label>
+                        <input asp-for="Author" class="form-control" placeholder="VD: TS. Nguyễn Văn A" required/>
+                        <span asp-validation-for="Author" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6 col-sm-12">
+                        <label asp-for="Category" class="form-label fw-bold small">Thể loại / Lĩnh vực *</label>
+                        <select asp-for="Category" class="form-select" required>
+                            <option value="Công nghệ thông tin">Công nghệ thông tin</option>
+                            <option value="Khoa học cơ bản">Khoa học cơ bản</option>
+                            <option value="Kinh tế">Kinh tế & Quản trị</option>
+                            <option value="Văn học">Văn học & Nghệ thuật</option>
+                            <option value="Ngoại ngữ">Ngoại ngữ</option>
+                            <option value="Khác">Lĩnh vực khác</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label asp-for="Publisher" class="form-label fw-bold small">Nhà xuất bản</label>
+                        <input asp-for="Publisher" class="form-control" placeholder="VD: NXB Đại học Quốc gia"/>
+                    </div>
+
+                    <div class="col-md-4 col-sm-6">
+                        <label asp-for="Year" class="form-label fw-bold small">Năm xuất bản *</label>
+                        <input asp-for="Year" type="number" min="1900" max="2100" class="form-control" value="2026" required/>
+                    </div>
+
+                    <div class="col-md-4 col-sm-12">
+                        <label asp-for="Language" class="form-label fw-bold small">Ngôn ngữ</label>
+                        <select asp-for="Language" class="form-select">
+                            <option value="Tiếng Việt">Tiếng Việt</option>
+                            <option value="Tiếng Anh">Tiếng Anh</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label fw-bold small">Tóm tắt nội dung tài liệu</label>
+                        <textarea asp-for="Description" rows="4" class="form-control" placeholder="Tóm lược ngắn gọn về mục tiêu học phần, nội dung chính của cuốn sách..."></textarea>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Cột phải: Bản sao & Xếp kệ -->
+        <div class="col-lg-4 col-md-12">
+            <aside class="admin-card h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="admin-card-heading mb-3">
+                        <div>
+                            <span class="admin-kicker">LƯU KHO & BẢN SAO</span>
+                            <h2>Thông tin lưu kho</h2>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Copies" class="form-label fw-bold small">Số lượng bản sao nhập ban đầu *</label>
+                        <input asp-for="Copies" type="number" min="1" max="100" class="form-control" value="3" required/>
+                        <small class="text-muted">Mỗi bản sao sẽ được sinh mã vạch barcode riêng biệt.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Shelf" class="form-label fw-bold small">Vị trí kệ sách mặc định *</label>
+                        <input asp-for="Shelf" class="form-control" placeholder="VD: Tầng 2 · Kệ IT-04" value="Tầng 2 · Kệ IT-01" required/>
+                    </div>
+
+                    <div class="p-3 bg-light rounded border mb-3">
+                        <span class="text-uppercase fw-bold text-success small d-block mb-1">MÃ VẠCH TỰ ĐỘNG</span>
+                        <b class="d-block font-monospace fs-6">BS-XXXXX (Theo mã sách)</b>
+                        <small class="text-muted">Được dùng để dán gáy sách phục vụ mượn, trả và quét mã tại quầy.</small>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-sgu w-100 py-2 fw-bold mt-3">
+                    ✓ Lưu tài liệu & Khởi tạo bản sao
+                </button>
+            </aside>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,293 @@
+@model HDT_v2.Models.ReaderLibraryModel
+@{
+    Layout = "_LayoutReader";
+    ViewData["Title"] = "Thư viện của tôi";
+    var active = Model.Loans.Where(x => x.Returned is null).ToList();
+    var overdue = active.Count(x => x.Due < DateTime.Today);
+    var tab = Model.Tab ?? "loans";
+}
+
+<div class="reader-page-heading d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Thư viện của tôi</h1>
+        <p class="text-muted mb-0">Xin chào <b>@Model.Account.Name</b>, quản lý tài liệu mượn và các yêu cầu đặt trước tại đây.</p>
+    </div>
+    <a class="btn btn-success fw-bold px-3 py-2" asp-action="Explore">
+        + Khám phá thêm tài liệu →
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Cột trái: Thẻ thư viện số SGU & Thông tin cá nhân -->
+    <div class="col-lg-4 col-md-5">
+        <div class="sgu-digital-card mb-4">
+            <div class="sgu-digital-card-head">
+                <span class="sgu-digital-card-brand">ĐẠI HỌC SÀI GÒN · THẺ BẠN ĐỌC</span>
+                <div class="sgu-digital-card-chip"></div>
+            </div>
+            <div class="sgu-digital-card-name">@Model.Account.Name</div>
+            <div class="sgu-digital-card-code">Mã độc giả: <b>@Model.Account.Code</b> · Sinh viên</div>
+            
+            <div class="d-flex justify-content-between text-white-50 small mb-2">
+                <span>Hạn dùng: @Model.CardExpiry</span>
+                <span class="text-warning">● Đang hoạt động</span>
+            </div>
+
+            <div class="sgu-digital-card-barcode">
+                <div class="barcode-lines"></div>
+                <span class="barcode-text">TV-@Model.Account.Code</span>
+            </div>
+        </div>
+
+        <div class="sgu-card p-3">
+            <h2 class="h6 fw-bold mb-3 border-bottom pb-2">Thông tin tài khoản bạn đọc</h2>
+            <div class="mb-2">
+                <small class="text-muted d-block">Hộp thư điện tử:</small>
+                <b class="text-dark">@Model.Account.Email</b>
+            </div>
+            <div class="mb-2">
+                <small class="text-muted d-block">Số điện thoại liên hệ:</small>
+                <b class="text-dark">@(string.IsNullOrEmpty(Model.Account.Phone) ? "Chưa cập nhật" : Model.Account.Phone)</b>
+            </div>
+            <div class="mb-3">
+                <small class="text-muted d-block">Nghĩa vụ phí phạt tồn đọng:</small>
+                <b class="@(Model.FineBalance > 0 ? "text-danger" : "text-success") fs-6">
+                    @(Model.FineBalance == 0 ? "✓ Không có nợ phạt" : $"{Model.FineBalance:N0} đ (Quá hạn 2.000đ/ngày)")
+                </b>
+            </div>
+            <a asp-action="Profile" class="btn btn-outline-success btn-sm w-100">Cập nhật hồ sơ & Đổi mật khẩu</a>
+        </div>
+    </div>
+
+    <!-- Cột phải: Thống kê & Danh sách mượn/đặt trước -->
+    <div class="col-lg-8 col-md-7">
+        <!-- 3 Thẻ thống kê chuẩn Usability & Efficiency -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-4">
+                <div class="sgu-card p-3 h-100 border-start border-4 border-success">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted text-uppercase fw-bold">Đang mượn</small>
+                        <span class="badge bg-success">Tối đa 5</span>
+                    </div>
+                    <div class="fs-2 fw-bold text-success my-1">
+                        @active.Count <small class="fs-6 text-muted font-monospace">/05</small>
+                    </div>
+                    <small class="text-muted">Còn mượn thêm: <b>@(Math.Max(0, 5 - active.Count))</b> cuốn</small>
+                </div>
+            </div>
+
+            <div class="col-sm-4">
+                <div class="sgu-card p-3 h-100 border-start border-4 @(overdue > 0 ? "border-danger bg-danger-subtle" : "border-secondary")">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted text-uppercase fw-bold">Quá hạn</small>
+                        <span class="badge @(overdue > 0 ? "bg-danger" : "bg-secondary")">2.000đ/ngày</span>
+                    </div>
+                    <div class="fs-2 fw-bold @(overdue > 0 ? "text-danger" : "text-dark") my-1">
+                        @overdue.ToString("D2")
+                    </div>
+                    <small class="text-muted">@(overdue == 0 ? "✓ Trả đúng hạn" : "⚡ Cần trả gấp tại quầy")</small>
+                </div>
+            </div>
+
+            <div class="col-sm-4">
+                <div class="sgu-card p-3 h-100 border-start border-4 border-primary">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted text-uppercase fw-bold">Đặt trước</small>
+                        <span class="badge bg-primary">Giữ 3 ngày</span>
+                    </div>
+                    <div class="fs-2 fw-bold text-primary my-1">
+                        @Model.Reservations.Count.ToString("D2")
+                    </div>
+                    <small class="text-muted">Đang chờ xử lý / sẵn sàng</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Điều hướng Tabs -->
+        <ul class="nav nav-pills mb-3 border-bottom pb-2">
+            <li class="nav-item">
+                <a class="nav-link @(tab == "loans" ? "active bg-success text-white" : "text-dark") fw-bold" asp-action="MyLibrary" asp-route-tab="loans">
+                    📖 Đang mượn (@active.Count)
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(tab == "reservations" ? "active bg-success text-white" : "text-dark") fw-bold" asp-action="MyLibrary" asp-route-tab="reservations">
+                    ⏳ Yêu cầu đặt trước (@Model.Reservations.Count)
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(tab == "history" ? "active bg-success text-white" : "text-dark") fw-bold" asp-action="MyLibrary" asp-route-tab="history">
+                    📜 Lịch sử mượn trả
+                </a>
+            </li>
+        </ul>
+
+        <!-- Nội dung từng Tab -->
+        @if (tab == "reservations")
+        {
+            <div class="sgu-card p-3">
+                <h2 class="h6 fw-bold mb-3">Danh sách tài liệu đã gửi yêu cầu đặt chỗ</h2>
+                @if (Model.Reservations.Count == 0)
+                {
+                    <div class="text-center py-4 text-muted">
+                        <p class="fs-1 mb-1">📭</p>
+                        <b>Bạn chưa có yêu cầu đặt trước nào.</b>
+                        <p class="small">Khi tài liệu tạm hết hoặc muốn giữ trước, bạn có thể bấm "Đặt chỗ trước" ở trang chi tiết sách.</p>
+                    </div>
+                }
+                @foreach (var res in Model.Reservations)
+                {
+                    <div class="border rounded p-3 mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <b class="fs-6 text-dark d-block">@res.BookTitle</b>
+                            <small class="text-muted">Mã yêu cầu: @res.Id · Gửi ngày: @res.Requested.ToString("dd/MM/yyyy HH:mm")</small>
+                            @if (res.Status == "Sẵn sàng nhận")
+                            {
+                                <div class="text-success small fw-bold mt-1">
+                                    ✓ Sách đã được giữ tại quầy! Hạn nhận: @res.ExpiresAt?.ToString("dd/MM/yyyy HH:mm") (Sau hạn sách sẽ được trả về kho).
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-muted small mt-1">
+                                    ⏳ Đang chờ thủ thư chuẩn bị tài liệu. Bạn sẽ có tối đa 3 ngày để đến nhận khi sách sẵn sàng.
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge @(res.Status == "Sẵn sàng nhận" ? "bg-success" : "bg-warning text-dark") p-2">
+                                @res.Status
+                            </span>
+                            <form asp-action="CancelReservation" method="post" class="m-0" onsubmit="return confirm('Bạn có chắc muốn hủy yêu cầu đặt trước này?')">
+                                <input type="hidden" name="id" value="@res.Id"/>
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Hủy</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else if (tab == "history")
+        {
+            <div class="sgu-card p-3">
+                <h2 class="h6 fw-bold mb-3">Lịch sử các lượt mượn đã hoàn tất</h2>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>TÀI LIỆU</th>
+                                <th>MÃ BẢN SAO</th>
+                                <th>NGÀY MƯỢN</th>
+                                <th>NGÀY TRẢ</th>
+                                <th>KẾT QUẢ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var loan in Model.Loans.Where(x => x.Returned != null))
+                            {
+                                <tr>
+                                    <td><b>@loan.BookTitle</b></td>
+                                    <td><code>@loan.CopyId</code></td>
+                                    <td>@loan.Borrowed.ToString("dd/MM/yyyy")</td>
+                                    <td>@loan.Returned?.ToString("dd/MM/yyyy")</td>
+                                    <td><span class="badge bg-success">Đã hoàn tất trả</span></td>
+                                </tr>
+                            }
+                            @if (!Model.Loans.Any(x => x.Returned != null))
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">Chưa có lịch sử mượn trả nào hoàn tất.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- Tab Mặc định: Đang mượn -->
+            <div class="sgu-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold mb-0">Danh sách tài liệu bạn đang mượn (@active.Count mục)</h2>
+                    <span class="badge bg-light text-dark border">Quy định: 14 ngày/lần</span>
+                </div>
+
+                @if (active.Count == 0)
+                {
+                    <div class="text-center py-5 text-muted">
+                        <p class="fs-1 mb-1">📚</p>
+                        <b>Bạn hiện không mượn tài liệu nào.</b>
+                        <p class="small">Hãy ghé qua mục Khám phá tài liệu để chọn sách phục vụ học tập nhé!</p>
+                        <a asp-action="Explore" class="btn btn-outline-success btn-sm mt-2">Đến kho sách →</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>TÀI LIỆU</th>
+                                    <th>HẠN TRẢ</th>
+                                    <th>GIA HẠN</th>
+                                    <th class="text-end">THAO TÁC</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var loan in active)
+                                {
+                                    var isOverdue = loan.Due.Date < DateTime.Today;
+                                    var daysLeft = (loan.Due.Date - DateTime.Today).Days;
+                                    var canRenew = loan.Renewals < 2 && !loan.HasReservation && !isOverdue;
+
+                                    <tr class="@(isOverdue ? "table-danger" : "")">
+                                        <td>
+                                            <b class="d-block text-dark">@loan.BookTitle</b>
+                                            <small class="text-muted">Bản sao: <code>@loan.CopyId</code> · Mượn ngày: @loan.Borrowed.ToString("dd/MM/yyyy")</small>
+                                        </td>
+                                        <td>
+                                            <b class="@(isOverdue ? "text-danger" : daysLeft <= 3 ? "text-warning" : "text-success")">
+                                                @loan.Due.ToString("dd/MM/yyyy")
+                                            </b>
+                                            <small class="d-block text-muted">
+                                                @(isOverdue ? $"Trễ {Math.Abs(daysLeft)} ngày (Phạt {Math.Abs(daysLeft)*2000:N0}đ)" : $"Còn {daysLeft} ngày")
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">@loan.Renewals / 2 lần</span>
+                                        </td>
+                                        <td class="text-end">
+                                            @if (canRenew)
+                                            {
+                                                <form asp-action="Renew" method="post" class="d-inline m-0">
+                                                    <input type="hidden" name="copyId" value="@loan.CopyId"/>
+                                                    <button type="submit" class="btn btn-sm btn-success fw-bold">
+                                                        + Gia hạn 7 ngày
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary" title="Không thể gia hạn">
+                                                    @(isOverdue ? "Quá hạn trả" : loan.HasReservation ? "Đã có người đặt chỗ" : "Đã hết 2 lượt gia hạn")
+                                                </span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="alert alert-info mt-3 py-2 px-3 small mb-0 d-flex align-items-center gap-2">
+                        <span>ℹ</span>
+                        <div>
+                            <b>Quy chế thư viện SGU:</b> Mỗi lượt mượn được gia hạn tối đa 2 lần (7 ngày/lần). Không áp dụng gia hạn nếu sách đã quá hạn trả hoặc có bạn đọc khác đang đặt trước.
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

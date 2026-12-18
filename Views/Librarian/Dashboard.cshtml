@@ -1,0 +1,224 @@
+@model HDT_v2.Models.LibrarianDashboardModel
+@{
+    Layout = "_LayoutLibrarian";
+    ViewData["Title"] = "Tổng quan nghiệp vụ thư viện";
+    var requests = Model.Requests.OrderByDescending(x => x.Requested).Take(6).ToList();
+    var lastName = User.FindFirst("FullName")?.Value?.Split(' ').Last() ?? "Thủ thư";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="admin-kicker">KHÔNG GIAN NGHIỆP VỤ THỦ THƯ</span>
+        <h1>Chào mừng trở lại, @lastName</h1>
+        <p>Theo dõi lưu thông tài liệu, giải quyết yêu cầu đặt trước và hỗ trợ bạn đọc tại quầy dịch vụ.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn-sgu" asp-action="Issue">
+            <span>↗</span> Lập phiếu mượn mới
+        </a>
+        <a class="btn-outline-sgu" asp-action="Returns">
+            <span>↙</span> Nhận trả & Phạt
+        </a>
+    </div>
+</div>
+
+<!-- 4 Thẻ KPI chính -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <small class="text-uppercase fw-bold">Tổng tài liệu</small>
+        <strong>@Model.Titles.ToString("N0")</strong>
+        <span>Đầu tài liệu trong danh mục</span>
+    </div>
+
+    <div class="kpi-card">
+        <small class="text-uppercase fw-bold">Độc giả hoạt động</small>
+        <strong>@Model.Readers.ToString("N0")</strong>
+        <span>Thẻ bạn đọc có hiệu lực</span>
+    </div>
+
+    <div class="kpi-card">
+        <small class="text-uppercase fw-bold">Đang lưu thông</small>
+        <strong class="text-success">@Model.ActiveLoans.ToString("N0")</strong>
+        <span>Bản sao đang được mượn</span>
+    </div>
+
+    <div class="kpi-card @(Model.Overdue > 0 ? "border-danger bg-danger-subtle" : "")">
+        <small class="text-uppercase fw-bold @(Model.Overdue > 0 ? "text-danger" : "")">Quá hạn trả</small>
+        <strong class="@(Model.Overdue > 0 ? "text-danger" : "text-dark")">@Model.Overdue.ToString("N0")</strong>
+        <span>@(Model.Overdue > 0 ? "Phạt 2.000đ / ngày / cuốn" : "Không có sách quá hạn")</span>
+    </div>
+</div>
+
+<!-- Bố cục 2 cột: Hoạt động gần đây & Lối tắt nhanh -->
+<div class="dashboard-grid">
+    <section class="admin-card">
+        <div class="admin-card-heading">
+            <div>
+                <span class="admin-kicker">TRUY VẾT GIAO DỊCH</span>
+                <h2>Hoạt động lưu thông gần đây</h2>
+            </div>
+            <a asp-action="Issue" class="text-success fw-bold small">Lưu thông →</a>
+        </div>
+
+        @if (Model.RecentActivity.Count == 0)
+        {
+            <div class="admin-empty py-4 text-center text-muted">
+                <span class="fs-2 d-block">📋</span>
+                Chưa có phát sinh giao dịch mới trong ca làm việc.
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-2">
+                @foreach (var log in Model.RecentActivity.Take(8))
+                {
+                    var isReturn = log.Action.Contains("trả");
+                    var isIssue = log.Action.Contains("mượn");
+                    <div class="d-flex align-items-center gap-3 p-2 border-bottom">
+                        <span class="badge @(isReturn ? "bg-primary" : isIssue ? "bg-success" : "bg-secondary") rounded-circle p-2">
+                            @(isReturn ? "↙" : isIssue ? "↗" : "•")
+                        </span>
+                        <div class="flex-grow-1">
+                            <b class="d-block small text-dark">@log.Action</b>
+                            <small class="text-muted">Bởi: @log.Actor · Lúc: @log.At.ToString("dd/MM/yyyy HH:mm")</small>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="admin-card">
+        <div class="admin-card-heading">
+            <div>
+                <span class="admin-kicker">LỐI TẮT NGHIỆP VỤ</span>
+                <h2>Tác vụ thường dùng</h2>
+            </div>
+        </div>
+
+        <div class="quick-task-list">
+            <a class="quick-task text-decoration-none" asp-action="Issue">
+                <span>↗</span>
+                <div>
+                    <b>Lập phiếu mượn sách</b>
+                    <small>Tra cứu thẻ độc giả, gán mã bản sao (14 ngày)</small>
+                </div>
+                <i>→</i>
+            </a>
+
+            <a class="quick-task text-decoration-none" asp-action="Returns">
+                <span>↙</span>
+                <div>
+                    <b>Nhận trả & Xử lý phạt trễ</b>
+                    <small>Thu hồi sách, ghi nhận phí phạt 2.000đ/ngày</small>
+                </div>
+                <i>→</i>
+            </a>
+
+            <a class="quick-task text-decoration-none" asp-action="AddBook">
+                <span>＋</span>
+                <div>
+                    <b>Thêm tài liệu mới vào kho</b>
+                    <small>Biên mục, sinh mã bản sao và chỉ định vị trí kệ</small>
+                </div>
+                <i>→</i>
+            </a>
+
+            <a class="quick-task text-decoration-none" asp-action="Stock">
+                <span>📦</span>
+                <div>
+                    <b>Lập phiếu nhập kho tài nguyên</b>
+                    <small>Ghi nhận nhà cung cấp và số lượng bổ sung</small>
+                </div>
+                <i>→</i>
+            </a>
+        </div>
+    </section>
+</div>
+
+<!-- Hàng đợi Đặt chỗ trực tuyến -->
+<section class="admin-card mt-4">
+    <div class="admin-card-heading">
+        <div>
+            <span class="admin-kicker">ĐẶT CHỖ TỪ XA CỦA BẠN ĐỌC</span>
+            <h2>Hàng đợi yêu cầu trực tuyến (@requests.Count)</h2>
+            <p>Xử lý lấy sách lên quầy giữ trong 3 ngày hoặc bàn giao trực tiếp cho độc giả.</p>
+        </div>
+        <a asp-action="Issue" class="btn btn-outline-success btn-sm">Xem tất cả tại trang Mượn →</a>
+    </div>
+
+    @if (requests.Count == 0)
+    {
+        <div class="admin-empty py-4 text-center text-muted">
+            <span class="fs-2 d-block">✓</span>
+            Hiện không có yêu cầu đặt trước nào đang chờ xử lý.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>TÀI LIỆU YÊU CẦU</th>
+                        <th>ĐỘC GIẢ</th>
+                        <th>THỜI GIAN GỬI</th>
+                        <th>TRẠNG THÁI</th>
+                        <th class="text-end">THAO TÁC XỬ LÝ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var request in requests)
+                    {
+                        var book = Model.Books.FirstOrDefault(b => b.Id == request.BookId);
+                        var reader = Model.Accounts.FirstOrDefault(a => a.Username == request.Reader);
+                        var isReady = request.Status == "Sẵn sàng nhận";
+
+                        <tr>
+                            <td>
+                                <b class="d-block text-dark">@book?.Title</b>
+                                <small class="text-muted">Mã sách: @request.BookId · Yêu cầu: @request.Id</small>
+                                @if (isReady && !string.IsNullOrEmpty(request.CopyBarcode))
+                                {
+                                    <small class="text-success d-block fw-bold">
+                                        Mã bản sao: <code>@request.CopyBarcode</code> · Giữ đến: @request.ExpiresAt?.ToString("dd/MM/yyyy HH:mm")
+                                    </small>
+                                }
+                            </td>
+                            <td>
+                                <b>@reader?.Name</b>
+                                <small class="d-block text-muted">Mã thẻ: @reader?.Code</small>
+                            </td>
+                            <td>@request.Requested.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                <span class="badge @(isReady ? "bg-success" : "bg-warning text-dark") p-2">
+                                    @request.Status
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                @if (isReady)
+                                {
+                                    <form asp-action="FulfillReservation" method="post" class="d-inline m-0">
+                                        <input type="hidden" name="id" value="@request.Id"/>
+                                        <button type="submit" class="btn btn-sm btn-success fw-bold">
+                                            ✓ Giao tại quầy
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="MarkReady" method="post" class="d-inline m-0">
+                                        <input type="hidden" name="id" value="@request.Id"/>
+                                        <button type="submit" class="btn btn-sm btn-outline-success fw-bold">
+                                            Xử lý · Sẵn sàng
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

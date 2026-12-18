@@ -1,0 +1,574 @@
+/* ==========================================================================
+   THƯ VIỆN ĐẠI HỌC SÀI GÒN (SGU LIBRARY) - COMMON DESIGN SYSTEM
+   Chuẩn: Tiện lợi (Usability) - Hiệu quả (Efficiency) - Đúng đắn (Correctness)
+          Tiến hóa (Evolvability) - Tương thích (Compatibility)
+   ========================================================================== */
+
+:root {
+  /* Bảng màu thương hiệu Đại học Sài Gòn chuẩn */
+  --sgu-primary: #125940;
+  --sgu-primary-dark: #0b3d2c;
+  --sgu-primary-light: #1b7a58;
+  --sgu-mint: #eaf4ef;
+  --sgu-mint-subtle: #f4f9f6;
+  --sgu-gold: #c29227;
+  --sgu-gold-light: #fef7e6;
+  --sgu-danger: #cf3737;
+  --sgu-danger-light: #feecec;
+  --sgu-info: #216ba5;
+  --sgu-info-light: #edf5fc;
+
+  /* Màu trung tính & văn bản */
+  --sgu-text: #1a2923;
+  --sgu-text-muted: #5e6f66;
+  --sgu-text-light: #87978e;
+  --sgu-bg: #f5f8f6;
+  --sgu-surface: #ffffff;
+  --sgu-border: #dde5e0;
+  --sgu-border-subtle: #ecf1ee;
+
+  /* Hiệu ứng đổ bóng & bo góc chuẩn */
+  --sgu-radius-sm: 6px;
+  --sgu-radius-md: 10px;
+  --sgu-radius-lg: 14px;
+  --sgu-radius-full: 9999px;
+  --sgu-shadow-sm: 0 1px 3px rgba(18, 89, 64, 0.05);
+  --sgu-shadow-md: 0 4px 14px rgba(18, 89, 64, 0.07);
+  --sgu-shadow-lg: 0 10px 30px rgba(18, 89, 64, 0.12);
+
+  /* Phông chữ */
+  --sgu-font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --sgu-font-serif: 'Playfair Display', Georgia, serif;
+}
+
+/* ==========================================================================
+   RESET & CƠ BẢN
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--sgu-font-sans);
+  color: var(--sgu-text);
+  background-color: var(--sgu-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Focus outline chuẩn Accessibility (A11y) */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--sgu-primary-light);
+  outline-offset: 2px;
+}
+
+/* Global typography preference: Times New Roman throughout the application. */
+body,
+body *,
+body *::before,
+body *::after {
+  font-family: "Times New Roman", Times, serif !important;
+}
+
+/* ==========================================================================
+   ICON TRÒN HOÀN HẢO (Tuyệt đối không để hình elip méo)
+   ========================================================================== */
+.brand-mark,
+.sgu-brand-icon,
+.brand-box,
+.staff-avatar,
+.admin-avatar,
+.reader-bell,
+.reader-logout,
+.toast-icon,
+.toggle-password-btn,
+.rank-mark,
+.activity-icon,
+.supplier-mark,
+.restore-mark,
+.quick-task > span:first-child {
+  border-radius: 50% !important;
+  aspect-ratio: 1 / 1 !important;
+  flex-shrink: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+
+.brand-mark {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.sgu-brand-icon {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.brand-box {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.staff-avatar,
+.admin-avatar {
+  width: 38px !important;
+  height: 38px !important;
+}
+
+.reader-bell,
+.reader-logout {
+  width: 38px !important;
+  height: 38px !important;
+}
+
+/* ==========================================================================
+   TOAST NOTIFICATION NỔI (Tiện lợi & Phản hồi kịp thời)
+   ========================================================================== */
+.sgu-toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 400px;
+  width: calc(100vw - 48px);
+  pointer-events: none;
+}
+
+.sgu-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--sgu-surface);
+  color: var(--sgu-text);
+  padding: 14px 18px;
+  border-radius: var(--sgu-radius-md);
+  box-shadow: 0 8px 24px rgba(15, 45, 33, 0.14);
+  border-left: 5px solid var(--sgu-primary);
+  border-top: 1px solid var(--sgu-border);
+  border-right: 1px solid var(--sgu-border);
+  border-bottom: 1px solid var(--sgu-border);
+  font-size: 13px;
+  animation: sguToastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+.sgu-toast.toast-fadeout {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+.sgu-toast.toast-success {
+  border-left-color: var(--sgu-primary);
+}
+.sgu-toast.toast-success .toast-icon {
+  background: var(--sgu-mint);
+  color: var(--sgu-primary);
+}
+
+.sgu-toast.toast-error {
+  border-left-color: var(--sgu-danger);
+}
+.sgu-toast.toast-error .toast-icon {
+  background: var(--sgu-danger-light);
+  color: var(--sgu-danger);
+}
+
+.sgu-toast.toast-info {
+  border-left-color: var(--sgu-info);
+}
+.sgu-toast.toast-info .toast-icon {
+  background: var(--sgu-info-light);
+  color: var(--sgu-info);
+}
+
+.toast-icon {
+  width: 28px !important;
+  height: 28px !important;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.toast-body {
+  flex: 1;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.toast-close {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  color: var(--sgu-text-light);
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+@keyframes sguToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-15px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   DRAWER OVERLAY & MOBILE TOGGLE
+   ========================================================================== */
+.sgu-drawer-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 30, 20, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 998;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+body.sgu-drawer-open .sgu-drawer-overlay {
+  display: block;
+  opacity: 1;
+}
+
+.sgu-mobile-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: #ffffff;
+  border: 1px solid var(--sgu-border);
+  border-radius: var(--sgu-radius-sm);
+  color: var(--sgu-primary);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.sgu-mobile-toggle:hover {
+  background: var(--sgu-mint);
+}
+
+/* DRAWER CHO DI ĐỘNG: ẨN HOÀN TOÀN TRÊN MÀN HÌNH MÁY TÍNH */
+.reader-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .sgu-mobile-toggle {
+    display: inline-flex;
+  }
+  .reader-mobile-nav {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 80vw;
+    background: #ffffff;
+    z-index: 1000;
+    box-shadow: 5px 0 25px rgba(0, 0, 0, 0.15);
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    flex-direction: column;
+  }
+  body.sgu-drawer-open .reader-mobile-nav {
+    transform: translateX(0);
+  }
+}
+
+@media (min-width: 992px) {
+  .reader-mobile-nav {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   PASSWORD TOGGLE & INPUT HELPERS
+   ========================================================================== */
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  padding-right: 42px !important;
+  width: 100%;
+}
+
+.toggle-password-btn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--sgu-text-muted);
+  cursor: pointer;
+  padding: 6px;
+  width: 32px;
+  height: 32px;
+  transition: color 0.15s;
+}
+
+.toggle-password-btn:hover {
+  color: var(--sgu-primary);
+}
+
+/* ==========================================================================
+   QUICK DEMO ACCOUNTS
+   ========================================================================== */
+.demo-accounts-box {
+  background: var(--sgu-mint-subtle);
+  border: 1px solid #cce3d5;
+  border-radius: var(--sgu-radius-md);
+  padding: 14px 16px;
+  margin-top: 20px;
+}
+
+.demo-accounts-box-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sgu-primary-dark);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.demo-account-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.demo-account-chip {
+  background: #ffffff;
+  border: 1px solid var(--sgu-border);
+  border-radius: var(--sgu-radius-sm);
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.demo-account-chip:hover {
+  border-color: var(--sgu-primary);
+  background: var(--sgu-mint);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(18, 89, 64, 0.1);
+}
+
+.demo-account-chip b {
+  display: block;
+  font-size: 11px;
+  color: var(--sgu-primary-dark);
+}
+
+.demo-account-chip small {
+  display: block;
+  font-size: 10px;
+  color: var(--sgu-text-muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 600px) {
+  .demo-account-chips {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   COPY TO CLIPBOARD HELPER
+   ========================================================================== */
+.btn-copy-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: var(--sgu-text-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.btn-copy-code:hover {
+  color: var(--sgu-primary);
+  background: var(--sgu-mint);
+}
+
+.btn-copy-code.copied {
+  color: var(--sgu-primary);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   DATA TABLE INSTANT FILTER
+   ========================================================================== */
+.table-quick-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.table-quick-search input {
+  border: 1px solid var(--sgu-border);
+  border-radius: var(--sgu-radius-sm);
+  padding: 8px 12px 8px 32px;
+  font-size: 12px;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.table-quick-search input:focus {
+  border-color: var(--sgu-primary);
+  box-shadow: 0 0 0 3px rgba(18, 89, 64, 0.12);
+}
+
+.table-quick-search .search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--sgu-text-light);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   STOCK TOTAL SUMMARY
+   ========================================================================== */
+.stock-total-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--sgu-mint-subtle);
+  border: 1px solid #c2ded0;
+  border-radius: var(--sgu-radius-sm);
+  padding: 12px 16px;
+  margin: 16px 0;
+  font-size: 13px;
+  color: var(--sgu-primary-dark);
+}
+
+.stock-total-summary b {
+  font-size: 18px;
+  color: var(--sgu-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   THẺ THƯ VIỆN SỐ SGU
+   ========================================================================== */
+.sgu-digital-card {
+  background: linear-gradient(135deg, #0e4431 0%, #176549 50%, #0d3828 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(14, 68, 49, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.sgu-digital-card::before {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.sgu-digital-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.sgu-digital-card-brand {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.sgu-digital-card-chip {
+  width: 36px;
+  height: 26px;
+  background: linear-gradient(135deg, #d4af37, #f3e5ab);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.sgu-digital-card-name {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  letter-spacing: 0.02em;
+}
+
+.sgu-digital-card-code {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 16px;
+}
+
+.sgu-digital-card-barcode {
+  background: #ffffff;
+  color: #111111;
+  padding: 8px 12px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.barcode-lines {
+  height: 24px;
+  width: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    #111 0px,
+    #111 2px,
+    transparent 2px,
+    transparent 4px,
+    #111 4px,
+    #111 7px,
+    transparent 7px,
+    transparent 9px,
+    #111 9px,
+    #111 10px,
+    transparent 10px,
+    transparent 13px,
+    #111 13px,
+    #111 16px,
+    transparent 16px,
+    transparent 17px
+  );
+}
+
+.barcode-text {
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}

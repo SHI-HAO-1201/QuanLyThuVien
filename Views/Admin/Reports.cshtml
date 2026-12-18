@@ -1,0 +1,217 @@
+@model HDT_v2.Models.AdminReportModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Báo cáo thống kê hoạt động";
+}
+
+<div class="admin-page-heading d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <span class="admin-kicker">QUẢN TRỊ HỆ THỐNG · PHÂN TÍCH DỮ LIỆU</span>
+        <h1>Báo cáo thống kê hoạt động thư viện</h1>
+        <p>Theo dõi tần suất lưu thông, hiệu quả khai thác tài nguyên và xếp hạng học liệu được bạn đọc quan tâm.</p>
+    </div>
+    <a class="btn btn-success fw-bold px-3 py-2" asp-action="ExportReport" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")">
+        ↓ Xuất dữ liệu báo cáo (.CSV)
+    </a>
+</div>
+
+<!-- Bộ lọc khoảng ngày -->
+<form class="admin-panel p-3 mb-4" method="get">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3 col-sm-6">
+            <label class="form-label fw-bold small text-muted">Từ ngày</label>
+            <input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <label class="form-label fw-bold small text-muted">Đến ngày</label>
+            <input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control form-control-sm"/>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <button type="submit" class="btn btn-outline-success btn-sm w-100 fw-bold py-2">
+                🔍 Lọc dữ liệu báo cáo
+            </button>
+        </div>
+        <div class="col-md-3 col-sm-6 text-md-end">
+            <span class="badge bg-light text-secondary border p-2">
+                Khoảng ngày: <b>@Model.From.ToString("dd/MM/yyyy")</b> — <b>@Model.To.ToString("dd/MM/yyyy")</b>
+            </span>
+        </div>
+    </div>
+</form>
+
+<!-- 4 Thẻ KPI thống kê lưu thông -->
+<section class="admin-stat-grid mb-4">
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Tổng lượt mượn</small>
+        <strong>@Model.BorrowCount.ToString("N0")</strong>
+        <span>Lượt mượn trong kỳ đã chọn</span>
+    </article>
+
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Tổng lượt trả</small>
+        <strong>@Model.ReturnCount.ToString("N0")</strong>
+        <span>Bản sao đã thu hồi về kho</span>
+    </article>
+
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Độc giả phát sinh mượn</small>
+        <strong>@Model.ActiveReaders.ToString("N0")</strong>
+        <span>Sinh viên / Cán bộ sử dụng dịch vụ</span>
+    </article>
+
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Tỷ lệ trả đúng hạn</small>
+        <strong class="green-text text-success">@Model.OnTimePercent.ToString("N1")%</strong>
+        <span>Đang lưu thông: @Model.CirculatingCopies bản</span>
+    </article>
+</section>
+
+<section class="admin-panel p-4 mb-4 border-start border-4 border-success">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <span class="admin-kicker">DOANH THU TRONG KỲ</span>
+            <h2 class="h5 fw-bold mb-1">Thanh lý sách</h2>
+            <p class="text-muted mb-0">Khoản thu từ bán tài liệu cho đại lý, được ghi nhận riêng theo nghiệp vụ thanh lý.</p>
+        </div>
+        <div class="text-end">
+            <strong class="fs-3 text-success">@Model.LiquidationRevenue.ToString("N0") đ</strong>
+            <div class="small text-muted">@Model.LiquidatedCopies.ToString("N0") bản đã thanh lý</div>
+        </div>
+    </div>
+</section>
+
+<!-- Bố cục 2 khối biểu đồ phân tích -->
+<section class="row g-4 mb-4">
+    <div class="col-lg-7 col-md-12">
+        <article class="admin-panel h-100 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <span class="admin-kicker">XU HƯỚNG 6 THÁNG GẦN NHẤT</span>
+                    <h2 class="h5 fw-bold mb-0">Biểu đồ đối chiếu Mượn – Trả</h2>
+                </div>
+                <div class="d-flex gap-3 small">
+                    <span class="d-flex align-items-center gap-1">
+                        <span class="d-inline-block rounded-circle bg-success" style="width: 10px; height: 10px;"></span> Mượn
+                    </span>
+                    <span class="d-flex align-items-center gap-1">
+                        <span class="d-inline-block rounded-circle bg-primary" style="width: 10px; height: 10px;"></span> Trả
+                    </span>
+                </div>
+            </div>
+
+            <div class="monthly-chart pt-4 pb-2">
+                @{
+                    var maxMonthly = Math.Max(1, Model.MonthlyActivity.SelectMany(x => new[] { x.Borrow, x.Return }).DefaultIfEmpty(1).Max());
+                    foreach (var item in Model.MonthlyActivity)
+                    {
+                        var borrowHeight = Math.Max(5, item.Borrow * 100 / maxMonthly);
+                        var returnHeight = Math.Max(5, item.Return * 100 / maxMonthly);
+                        <div class="month-bars text-center">
+                            <div class="bar-pair d-flex justify-content-center align-items-end gap-1" style="height: 150px;">
+                                <div class="bg-success rounded-top" style="width: 16px; height: @borrowHeight%;" title="Mượn: @item.Borrow lượt"></div>
+                                <div class="bg-primary rounded-top" style="width: 16px; height: @returnHeight%;" title="Trả: @item.Return lượt"></div>
+                            </div>
+                            <small class="text-muted d-block mt-2 fw-bold">T@(item.Month.TrimStart('0'))</small>
+                        </div>
+                    }
+                }
+            </div>
+            <p class="text-muted small mb-0 mt-3 border-top pt-2">
+                Số liệu phản ánh nhu cầu học liệu và mức độ hoàn trả sách của sinh viên các học kỳ.
+            </p>
+        </article>
+    </div>
+
+    <div class="col-lg-5 col-md-12">
+        <article class="admin-panel h-100 p-4">
+            <div class="mb-3">
+                <span class="admin-kicker">CƠ CẤU TÀI LIỆU</span>
+                <h2 class="h5 fw-bold mb-0">Tỷ trọng mượn theo thể loại</h2>
+            </div>
+
+            <div class="d-flex flex-column gap-3 mt-3">
+                @foreach (var item in Model.Categories)
+                {
+                    var share = Model.BorrowCount == 0 ? 0 : (int)Math.Round(item.Count * 100d / Model.BorrowCount);
+                    <div>
+                        <div class="d-flex justify-content-between small fw-bold mb-1">
+                            <span>@item.Name</span>
+                            <span class="text-success">@share% (@item.Count lượt)</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: @share%" aria-valuenow="@share" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    </div>
+                }
+                @if (Model.Categories.Count == 0)
+                {
+                    <div class="admin-empty py-4 text-center text-muted">Chưa có dữ liệu phân loại.</div>
+                }
+            </div>
+        </article>
+    </div>
+</section>
+
+<!-- Bảng xếp hạng Top sách mượn nhiều nhất -->
+<section class="admin-panel p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="admin-kicker">BẢNG XẾP HẠNG HỌC LIỆU</span>
+            <h2 class="h5 fw-bold mb-0">Top tài liệu được mượn nhiều nhất</h2>
+        </div>
+        <span class="badge bg-light text-secondary border">Trong kỳ lọc</span>
+    </div>
+
+    @if (Model.TopBooks.Count == 0)
+    {
+        <div class="admin-empty py-4 text-center text-muted">Chưa có lượt mượn nào trong khoảng thời gian này.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 60px;">#</th>
+                        <th>TÀI LIỆU</th>
+                        <th>THỂ LOẠI</th>
+                        <th>LƯỢT MƯỢN</th>
+                        <th>TỶ TRỌNG TRÊN TỔNG LƯỢT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.TopBooks.Count; i++)
+                    {
+                        var row = Model.TopBooks[i];
+                        var share = Model.BorrowCount == 0 ? 0 : row.Count * 100d / Model.BorrowCount;
+                        <tr>
+                            <td>
+                                <span class="badge @(i == 0 ? "bg-warning text-dark" : i == 1 ? "bg-secondary text-white" : i == 2 ? "bg-brown text-white" : "bg-light text-dark border") rounded-circle p-2" style="width: 28px; height: 28px; display: inline-grid; place-items: center;">
+                                    @(i + 1)
+                                </span>
+                            </td>
+                            <td>
+                                <b class="d-block text-dark">@row.Book.Title</b>
+                                <small class="text-muted">Mã: @row.Book.Id · Tác giả: @row.Book.Author</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">@row.Book.Category</span>
+                            </td>
+                            <td>
+                                <b class="text-success fs-6">@row.Count</b> lượt
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 6px;">
+                                        <div class="progress-bar bg-success" style="width: @share%"></div>
+                                    </div>
+                                    <small class="fw-bold">@share.ToString("N1")%</small>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

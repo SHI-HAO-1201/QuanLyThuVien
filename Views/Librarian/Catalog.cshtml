@@ -1,0 +1,89 @@
+@model HDT_v2.Models.LibrarianCatalogModel
+@{
+    Layout = "_LayoutLibrarian";
+    ViewData["Title"] = "Quản lý danh mục tài liệu";
+}
+
+<div class="page-heading d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <span class="admin-kicker">DANH MỤC THƯ VIỆN SGU</span>
+        <h1>Quản lý danh mục tài liệu</h1>
+        <p>Tra cứu thông tin thư mục, kiểm tra số lượng bản sao sẵn sàng và vị trí kệ sách lưu trữ.</p>
+    </div>
+    <a asp-action="AddBook" class="btn-sgu">
+        <span>＋</span> Thêm tài liệu mới
+    </a>
+</div>
+
+<section class="admin-card">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <b class="fs-6 text-dark">Tổng cộng: @Model.Books.Count đầu sách</b>
+            <span class="badge bg-light text-dark border" id="matchBadge"></span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Ô lọc nhanh trên Client tức thì -->
+            <div class="table-quick-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="data-table-filter" data-table="#catalogTable" data-count-badge="#matchBadge" placeholder="Lọc nhanh nhan đề, tác giả, mã..."/>
+            </div>
+
+            <form asp-action="Catalog" method="get" class="d-none d-md-flex m-0">
+                <input name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Tìm kiếm server..."/>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="catalogTable">
+            <thead class="table-light">
+                <tr>
+                    <th>MÃ TÀI LIỆU</th>
+                    <th>NHAN ĐỀ / ISBN</th>
+                    <th>TÁC GIẢ</th>
+                    <th>THỂ LOẠI</th>
+                    <th>NĂM</th>
+                    <th>BẢN SẴN CÓ</th>
+                    <th>TỔNG BẢN SAO</th>
+                    <th>VỊ TRÍ KỆ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.Books)
+                {
+                    <tr>
+                        <td>
+                            <code class="fw-bold text-success fs-6">@b.Id</code>
+                            <button type="button" class="btn-copy-code" data-copy="@b.Id" title="Sao chép mã sách">📋</button>
+                        </td>
+                        <td>
+                            <b class="d-block text-dark">@b.Title</b>
+                            <small class="text-muted">ISBN: @(string.IsNullOrWhiteSpace(b.ISBN) ? "Chưa có ISBN" : b.ISBN)</small>
+                        </td>
+                        <td>@b.Author</td>
+                        <td>
+                            <span class="badge bg-light text-dark border">@b.Category</span>
+                        </td>
+                        <td>@b.Year</td>
+                        <td>
+                            <span class="badge @(b.Available > 0 ? "bg-success" : "bg-danger") p-2">
+                                @b.Available bản sẵn có
+                            </span>
+                        </td>
+                        <td>
+                            <b class="text-dark">@b.Copies</b> bản
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-secondary border">Kệ @b.Shelf</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-3 bg-light border-top text-muted small mt-2">
+        ℹ Dữ liệu danh mục và số lượng bản sao được đồng bộ tự động khi bổ sung sách mới hoặc hoàn tất phiếu nhập kho.
+    </div>
+</section>

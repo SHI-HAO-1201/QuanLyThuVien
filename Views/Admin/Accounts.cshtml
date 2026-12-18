@@ -1,0 +1,163 @@
+@model HDT_v2.Models.AdminAccountsModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Quản lý tài khoản & Phân quyền";
+    var names = new[] { "Quản lý tài liệu", "Quản lý độc giả & thẻ", "Mượn – trả", "Xử lý phí phạt", "Kho & nhà cung cấp", "Báo cáo thống kê", "Quản lý tài khoản", "Sao lưu & khôi phục", "Nhật ký hệ thống" };
+    var keys = HDT_v2.Models.LibraryPermissions.All;
+}
+
+<div class="admin-page-heading d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <span class="admin-kicker">QUẢN LÝ TRUY CẬP VÀ PHÂN QUYỀN RBAC</span>
+        <h1>Tài khoản & Phân quyền người dùng</h1>
+        <p>Quản trị người dùng, gán vai trò và thiết lập chi tiết các quyền hạn truy cập chức năng trong thư viện.</p>
+    </div>
+    <a class="btn btn-success fw-bold px-3 py-2" asp-action="CreateAccount">
+        ＋ Tạo tài khoản mới
+    </a>
+</div>
+
+<!-- 4 Thẻ KPI thống kê tài khoản -->
+<section class="admin-stat-grid account-stats mb-4">
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Tổng tài khoản</small>
+        <strong>@Model.TotalAccounts.ToString("N0")</strong>
+        <span>Người dùng trong hệ thống</span>
+    </article>
+
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Quản trị viên</small>
+        <strong class="text-danger">@Model.AdminCount.ToString("D2")</strong>
+        <span>Toàn quyền cấu hình</span>
+    </article>
+
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Cán bộ thủ thư</small>
+        <strong class="text-primary">@Model.LibrarianCount.ToString("D2")</strong>
+        <span>Vận hành nghiệp vụ</span>
+    </article>
+
+    <article class="admin-stat">
+        <small class="text-uppercase fw-bold">Độc giả sinh viên</small>
+        <strong class="text-success">@Model.ReaderCount.ToString("N0")</strong>
+        <span>Tra cứu & Đặt trước</span>
+    </article>
+</section>
+
+<section class="admin-panel p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <span class="admin-kicker">DANH SÁCH NGƯỜI DÙNG</span>
+            <h2 class="h5 fw-bold mb-0">Tài khoản và quyền chi tiết (@Model.Accounts.Count)</h2>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Ô lọc nhanh trên Client -->
+            <div class="table-quick-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="data-table-filter" data-table="#accountsTable" placeholder="Lọc nhanh tên, username, email..."/>
+            </div>
+
+            <!-- Form lọc server-side -->
+            <form class="d-flex gap-2 m-0" method="get">
+                <select name="role" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tất cả vai trò</option>
+                    <option value="@HDT_v2.Models.Roles.Admin" selected="@(Model.Role == HDT_v2.Models.Roles.Admin)">Quản trị viên</option>
+                    <option value="@HDT_v2.Models.Roles.Librarian" selected="@(Model.Role == HDT_v2.Models.Roles.Librarian)">Thủ thư</option>
+                    <option value="@HDT_v2.Models.Roles.Reader" selected="@(Model.Role == HDT_v2.Models.Roles.Reader)">Độc giả</option>
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="accountsTable">
+            <thead class="table-light">
+                <tr>
+                    <th>TÊN ĐĂNG NHẬP / HỌ TÊN</th>
+                    <th>EMAIL</th>
+                    <th>VAI TRÒ</th>
+                    <th>TRẠNG THÁI</th>
+                    <th>BỘ QUYỀN CHI TIẾT</th>
+                    <th class="text-end">THAO TÁC</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var account in Model.Accounts)
+                {
+                    var effective = HDT_v2.Models.LibraryPermissions.Effective(account);
+                    var isSelf = account.Username == User.Identity?.Name;
+
+                    <tr>
+                        <td>
+                            <b class="d-block text-dark">@account.Username</b>
+                            <small class="text-muted">@account.Name · Mã: <code>@account.Code</code></small>
+                        </td>
+                        <td>@account.Email</td>
+                        <td>
+                            <span class="badge @(account.Role == HDT_v2.Models.Roles.Admin ? "bg-danger" : account.Role == HDT_v2.Models.Roles.Librarian ? "bg-primary" : "bg-success") p-2">
+                                @(account.Role == HDT_v2.Models.Roles.Admin ? "Quản trị viên" : account.Role == HDT_v2.Models.Roles.Librarian ? "Thủ thư" : "Độc giả")
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge @(account.Locked ? "bg-danger" : "bg-success")">
+                                @(account.Locked ? "Bị khóa" : "Hoạt động")
+                            </span>
+                        </td>
+                        <td>
+                            <details class="permission-details">
+                                <summary class="btn btn-sm btn-outline-secondary py-1 px-2">
+                                    ⚙ Chỉnh quyền (@effective.Length/@keys.Length)
+                                </summary>
+                                <form asp-action="UpdatePermissions" method="post" class="permission-editor p-3 bg-white border rounded shadow mt-2">
+                                    <input type="hidden" name="username" value="@account.Username"/>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold mb-1">Vai trò hệ thống</label>
+                                        <select name="role" class="form-select form-select-sm">
+                                            <option value="@HDT_v2.Models.Roles.Admin" selected="@(account.Role == HDT_v2.Models.Roles.Admin)">Quản trị viên</option>
+                                            <option value="@HDT_v2.Models.Roles.Librarian" selected="@(account.Role == HDT_v2.Models.Roles.Librarian)">Thủ thư</option>
+                                            <option value="@HDT_v2.Models.Roles.Reader" selected="@(account.Role == HDT_v2.Models.Roles.Reader)">Độc giả</option>
+                                        </select>
+                                    </div>
+                                    <div class="permission-grid">
+                                        @for (var i = 0; i < keys.Length; i++)
+                                        {
+                                            <label class="small d-flex align-items-center gap-1 mb-1">
+                                                <input type="checkbox" name="permissions" value="@keys[i]" checked="@(effective.Contains(keys[i]))"/>
+                                                <span>@names[i]</span>
+                                            </label>
+                                        }
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-success w-100 fw-bold mt-2">
+                                        ✓ Lưu thay đổi quyền
+                                    </button>
+                                </form>
+                            </details>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <form asp-action="ResetPassword" method="post" class="m-0" onsubmit="return confirm('Đặt lại mật khẩu cho tài khoản @account.Username về mặc định?')">
+                                    <input type="hidden" name="username" value="@account.Username"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Đặt lại mật khẩu">
+                                        ↻
+                                    </button>
+                                </form>
+
+                                <form asp-action="ToggleAccount" method="post" class="m-0" onsubmit="return confirm('Xác nhận @(account.Locked ? "mở khóa" : "khóa") tài khoản @account.Username?')">
+                                    <input type="hidden" name="username" value="@account.Username"/>
+                                    <button type="submit" class="btn btn-sm @(account.Locked ? "btn-success" : "btn-outline-danger")" disabled="@isSelf" title="@(isSelf ? "Không thể tự khóa tài khoản của mình" : "")">
+                                        @(account.Locked ? "Mở" : "Khóa")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="p-3 bg-light border-top text-muted small mt-2">
+        Hiển thị @Model.Accounts.Count tài khoản hợp lệ trong cơ sở dữ liệu thư viện SGU.
+    </div>
+</section>

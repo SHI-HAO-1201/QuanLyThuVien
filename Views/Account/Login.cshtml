@@ -1,0 +1,79 @@
+@model HDT_v2.Models.LoginInput
+@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+}
+
+<div class="login-page">
+    <div class="login-poster">
+        <div class="eyebrow light">
+            <span class="eyebrow-line"></span>THƯ VIỆN ĐẠI HỌC SÀI GÒN
+        </div>
+        <div>
+            <div class="poster-symbol">📚</div>
+            <h1>Tri thức luôn<br/>ở trong <em>tầm tay.</em></h1>
+            <p>Không gian lưu trữ và tra cứu học liệu số hiện đại dành cho giảng viên, cán bộ và sinh viên Đại học Sài Gòn.</p>
+            <div class="poster-features mt-4">
+                <div class="poster-feat-item">
+                    <span>✓</span> Tra cứu nhanh hơn 12.000 đầu tài liệu đa chuyên ngành
+                </div>
+                <div class="poster-feat-item">
+                    <span>✓</span> Quản lý mượn trả, đặt chỗ trực tuyến tiện lợi
+                </div>
+                <div class="poster-feat-item">
+                    <span>✓</span> Đồng bộ thẻ thư viện số và cảnh báo hạn trả kịp thời
+                </div>
+            </div>
+        </div>
+        <div class="poster-foot">
+            HỆ THỐNG QUẢN LÝ THƯ VIỆN SGU <span>© 2026 · ĐỒ ÁN PTTKHDT</span>
+        </div>
+    </div>
+
+    <div class="login-panel">
+        <div class="login-box">
+            <div class="eyebrow">CỔNG ĐĂNG NHẬP</div>
+            <h2>Chào mừng<br/>trở lại</h2>
+            <p>Đăng nhập bằng tài khoản nội bộ để truy cập các dịch vụ thư viện.</p>
+
+            <form method="post">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl"/>
+                <div asp-validation-summary="ModelOnly" class="text-danger validation-summary mb-3 p-2 bg-light border border-danger rounded"></div>
+
+                <div class="form-group mb-3">
+                    <label asp-for="Username" class="form-label fw-bold">Tên đăng nhập / Mã số</label>
+                    <input asp-for="Username" class="form-control" placeholder="Nhập tên đăng nhập hoặc mã thẻ" autocomplete="username" required autofocus/>
+                    <span asp-validation-for="Username" class="text-danger small"></span>
+                </div>
+
+                <div class="form-group mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label asp-for="Password" class="form-label fw-bold mb-0">Mật khẩu</label>
+                        <span class="small text-muted">Tối thiểu 8 ký tự</span>
+                    </div>
+                    <div class="password-wrap">
+                        <input asp-for="Password" type="password" class="form-control" placeholder="Nhập mật khẩu" autocomplete="current-password" required/>
+                        <button type="button" class="toggle-password-btn" aria-label="Hiện/ẩn mật khẩu">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="login-options">
+                    <span class="text-muted"><small>Tài khoản demo cần được cấu hình riêng trên máy chạy ứng dụng.</small></span>
+                </div>
+
+                <button type="submit" class="btn btn-dark w-100 login-submit py-2 fw-bold">
+                    Đăng nhập vào hệ thống <span>→</span>
+                </button>
+            </form>
+
+            <div class="support-note mt-3">
+                <a asp-action="Register">Tạo tài khoản độc giả</a>
+                <span aria-hidden="true"> · </span>
+                <a asp-action="ForgotPassword">Quên mật khẩu?</a>
+                <p class="mb-0 mt-2">Cấp mới thẻ: liên hệ quầy Thủ thư Tầng 1, cơ sở An Dương Vương.</p>
+            </div>
+        </div>
+    </div>
+</div>

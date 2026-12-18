@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Không đủ quyền truy cập";
+}
+
+<div class="container py-5 text-center">
+    <div class="sgu-card p-5 mx-auto" style="max-width: 600px;">
+        <div class="fs-1 mb-3">🛡</div>
+        <div class="eyebrow justify-content-center text-danger mb-2">TRUY CẬP BỊ TỪ CHỐI (403 FORBIDDEN)</div>
+        <h1 class="h3 fw-bold text-dark mb-3">Bạn chưa có quyền truy cập khu vực này</h1>
+        <p class="text-muted mb-4">
+            Tài khoản hiện tại của bạn không nằm trong nhóm đối tượng được cấp quyền sử dụng chức năng này. Vui lòng quay về trang chủ hoặc đăng nhập bằng tài khoản có vai trò phù hợp (Thủ thư / Quản trị viên).
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">
+                ← Quay về Trang chủ
+            </a>
+            <a class="btn btn-dark" asp-controller="Library" asp-action="Index">
+                Đến không gian của tôi
+            </a>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-danger">
+                    Đổi tài khoản khác
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,201 @@
+@model HDT_v2.Models.AdminDataModel
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Dữ liệu & Nhật ký hệ thống";
+}
+
+<div class="admin-page-heading d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <span class="admin-kicker">AN TOÀN DỮ LIỆU & AUDIT LOG</span>
+        <h1>Bảo vệ dữ liệu & Nhật ký hệ thống</h1>
+        <p>Quản lý các bản sao lưu dự phòng, khôi phục trạng thái kho tri thức và truy vết các thao tác quan trọng.</p>
+    </div>
+    <form asp-action="BackupNow" method="post" class="m-0">
+        <button type="submit" class="btn btn-success fw-bold px-3 py-2">
+            ↥ Tạo bản sao lưu ngay
+        </button>
+    </form>
+</div>
+
+@if (Model.CanBackup)
+{
+    <div class="row g-4 mb-4">
+        <!-- Thẻ Sao lưu tự động -->
+        <div class="col-lg-6 col-md-12">
+            <article class="admin-panel h-100 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <span class="admin-kicker">SAO LƯU DỰ PHÒNG</span>
+                        <h2 class="h5 fw-bold mb-0">Cơ chế bảo vệ dữ liệu</h2>
+                    </div>
+                    <span class="badge bg-success">Đang kích hoạt</span>
+                </div>
+
+                <p class="text-muted small">
+                    Bản sao lưu lưu trữ toàn bộ các bảng: Tài khoản người dùng, Danh mục sách & bản sao, Phiếu mượn lưu thông, Yêu cầu đặt trước, Nhà cung cấp và Lịch sử hệ thống.
+                </p>
+
+                <div class="p-3 bg-light rounded border mb-3 d-flex justify-content-between">
+                    <div>
+                        <small class="text-muted d-block">Tần suất sao lưu:</small>
+                        <b class="text-dark">Hằng ngày · 02:00 sáng</b>
+                    </div>
+                    <div class="text-end">
+                        <small class="text-muted d-block">Lần tự động tiếp theo:</small>
+                        <b class="text-success">@Model.NextAutomaticBackup.ToString("dd/MM/yyyy HH:mm")</b>
+                    </div>
+                </div>
+
+                <form asp-action="BackupNow" method="post" class="mt-auto">
+                    <button type="submit" class="btn btn-outline-success w-100 py-2 fw-bold">
+                        ↥ Thực hiện sao lưu thủ công ngay
+                    </button>
+                </form>
+                <small class="text-muted d-block mt-2">
+                    Các tệp snapshot được lưu trữ trong thư mục <code>App_Data/backups</code> (giữ tối đa 30 bản mới nhất).
+                </small>
+            </article>
+        </div>
+
+        <!-- Thẻ Khôi phục dữ liệu -->
+        <div class="col-lg-6 col-md-12">
+            <article class="admin-panel h-100 p-4 border-danger-subtle">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <span class="admin-kicker text-danger">PHỤC HỒI DỮ LIỆU</span>
+                        <h2 class="h5 fw-bold mb-0">Nạp bản sao lưu (Restore)</h2>
+                    </div>
+                    <span class="badge bg-danger">Cẩn trọng</span>
+                </div>
+
+                <p class="text-muted small">
+                    Thao tác này sẽ thay thế toàn bộ dữ liệu hiện hành của thư viện bằng dữ liệu trong tệp snapshot JSON được chỉ định.
+                </p>
+
+                <form asp-action="RestoreBackup" method="post" enctype="multipart/form-data" onsubmit="return confirm('CẢNH BÁO: Khôi phục sẽ ghi đè toàn bộ dữ liệu hiện tại bằng tệp sao lưu. Bạn có chắc chắn muốn tiếp tục?')">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Chọn tệp sao lưu (.json) từ máy tính:</label>
+                        <input type="file" name="backup" accept=".json,application/json" class="form-control" required/>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger w-100 py-2 fw-bold">
+                        ↶ Khôi phục dữ liệu từ tệp
+                    </button>
+                </form>
+                <small class="text-muted d-block mt-2">
+                    Chỉ sử dụng các tệp JSON hợp lệ do hệ thống này xuất ra để tránh làm sai lệch cấu trúc dữ liệu.
+                </small>
+            </article>
+        </div>
+    </div>
+
+    <!-- Danh sách các bản sao lưu gần đây -->
+    <section class="admin-panel p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <span class="admin-kicker">LỊCH SỬ SNAPSHOT</span>
+                <h2 class="h5 fw-bold mb-0">Các bản sao lưu đã tạo (@Model.Backups.Count bản)</h2>
+            </div>
+        </div>
+
+        @if (Model.Backups.Count == 0)
+        {
+            <div class="admin-empty py-4 text-center text-muted">
+                Chưa có bản sao lưu nào. Hãy nhấn "Tạo bản sao lưu ngay" phía trên.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>TÊN TỆP SNAPSHOT</th>
+                            <th>THỜI GIAN KHỞI TẠO</th>
+                            <th>DUNG LƯỢNG</th>
+                            <th class="text-end">THAO TÁC</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var backup in Model.Backups)
+                        {
+                            <tr>
+                                <td>
+                                    <code class="fw-bold text-dark fs-6">@backup.FileName</code>
+                                </td>
+                                <td>@backup.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">
+                                        @((backup.Bytes / 1024d / 1024d).ToString("N2")) MB
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-success fw-bold" asp-action="DownloadBackup" asp-route-file="@backup.FileName">
+                                        ↓ Tải xuống
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@if (Model.CanViewLogs)
+{
+    <!-- Bảng Audit Log có ô lọc nhanh -->
+    <section class="admin-panel p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+                <span class="admin-kicker">TRUY VẾT & KIỂM TOÁN AN TOÀN</span>
+                <h2 class="h5 fw-bold mb-0">Nhật ký sự kiện hệ thống (Audit Trail)</h2>
+                <small class="text-muted">Ghi nhận các thao tác đăng nhập, phân quyền, sao lưu, mượn trả và thay đổi cấu hình.</small>
+            </div>
+
+            <div class="table-quick-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="data-table-filter" data-table="#auditLogTable" placeholder="Lọc nhanh nhật ký..."/>
+            </div>
+        </div>
+
+        @if (Model.Logs.Count == 0)
+        {
+            <div class="admin-empty py-4 text-center text-muted">
+                Chưa ghi nhận sự kiện nhật ký nào.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="auditLogTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>THỜI GIAN (UTC+7)</th>
+                            <th>NGƯỜI THỰC HIỆN</th>
+                            <th>HÀNH ĐỘNG / THAO TÁC</th>
+                            <th class="text-end">KẾT QUẢ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model.Logs)
+                        {
+                            <tr>
+                                <td>
+                                    <small class="text-muted font-monospace">@log.At.ToString("dd/MM/yyyy HH:mm:ss")</small>
+                                </td>
+                                <td>
+                                    <b class="text-dark">@log.Actor</b>
+                                </td>
+                                <td>@log.Action</td>
+                                <td class="text-end">
+                                    <span class="badge bg-success">✓ Thành công</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

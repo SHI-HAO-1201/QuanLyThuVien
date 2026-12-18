@@ -1,0 +1,133 @@
+@using System.Security.Claims
+@{
+    var signed = User.Identity?.IsAuthenticated == true;
+    var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>@ViewData["Title"] · Thư viện Đại học Sài Gòn (SGU)</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/css/sgu-common.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+    <header class="topbar">
+        <button type="button" class="sgu-mobile-toggle" aria-label="Mở menu di động">☰</button>
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark">S</span>
+            <span>THƯ VIỆN<small>ĐẠI HỌC SÀI GÒN</small></span>
+        </a>
+        <nav class="topbar-nav" id="mainNav">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            @if (signed && role == Roles.Reader)
+            {
+                <a asp-controller="Reader" asp-action="Explore">Khám phá tài liệu</a>
+                <a asp-controller="Reader" asp-action="MyLibrary">Thư viện của tôi</a>
+                <a asp-controller="Reader" asp-action="Profile">Hồ sơ cá nhân</a>
+            }
+            else if (signed && role == Roles.Librarian)
+            {
+                <a asp-controller="Librarian" asp-action="Dashboard">Không gian thủ thư</a>
+                <a asp-controller="Librarian" asp-action="Issue">Lập phiếu mượn</a>
+                <a asp-controller="Librarian" asp-action="Returns">Nhận trả</a>
+            }
+            else if (signed && role == Roles.Admin)
+            {
+                <a asp-controller="Admin" asp-action="Reports">Không gian quản trị</a>
+                <a asp-controller="Admin" asp-action="Accounts">Tài khoản & Phân quyền</a>
+                <a asp-controller="Admin" asp-action="Data">Dữ liệu & Nhật ký</a>
+            }
+        </nav>
+        <div class="account-area">
+            @if (signed)
+            {
+                @if (role == Roles.Reader)
+                {
+                    <a asp-controller="Reader" asp-action="Profile" class="user-chip text-decoration-none" title="Xem hồ sơ độc giả">
+                        <i></i><span>@fullName</span>
+                    </a>
+                }
+                else
+                {
+                    <span class="user-chip"><i></i>@fullName</span>
+                }
+                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
+                    <button class="btn btn-outline-dark btn-sm">Đăng xuất</button>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-dark btn-sm" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+            }
+        </div>
+    </header>
+
+    <!-- Mobile Drawer trượt cho điện thoại/máy tính bảng -->
+    <div class="reader-mobile-nav">
+        <div class="drawer-header">
+            <b>THƯ VIỆN SGU</b>
+            <button type="button" class="drawer-close" aria-label="Đóng menu">×</button>
+        </div>
+        <div class="drawer-links">
+            <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+            @if (signed && role == Roles.Reader)
+            {
+                <a asp-controller="Reader" asp-action="Explore">Khám phá tài liệu</a>
+                <a asp-controller="Reader" asp-action="MyLibrary">Thư viện của tôi</a>
+                <a asp-controller="Reader" asp-action="Profile">Hồ sơ cá nhân</a>
+            }
+            else if (signed && role == Roles.Librarian)
+            {
+                <a asp-controller="Librarian" asp-action="Dashboard">Tổng quan nghiệp vụ</a>
+                <a asp-controller="Librarian" asp-action="Issue">Lập phiếu mượn</a>
+                <a asp-controller="Librarian" asp-action="Returns">Nhận trả & Xử lý phạt</a>
+                <a asp-controller="Librarian" asp-action="Catalog">Quản lý tài liệu</a>
+                <a asp-controller="Librarian" asp-action="Readers">Độc giả & Thẻ</a>
+                <a asp-controller="Librarian" asp-action="Stock">Kho & Nhà cung cấp</a>
+            }
+            else if (signed && role == Roles.Admin)
+            {
+                <a asp-controller="Admin" asp-action="Reports">Báo cáo thống kê</a>
+                <a asp-controller="Admin" asp-action="Accounts">Tài khoản & Phân quyền</a>
+                <a asp-controller="Admin" asp-action="Data">Dữ liệu & Nhật ký</a>
+            }
+            @if (!signed)
+            {
+                <a asp-controller="Account" asp-action="Login">Đăng nhập tài khoản</a>
+            }
+        </div>
+    </div>
+
+    <main>
+        @if (TempData["Message"] is string msg)
+        {
+            <div class="admin-alert success d-none">✓ @msg</div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="admin-alert error d-none">! @err</div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <b>THƯ VIỆN ĐẠI HỌC SÀI GÒN</b>
+            <p class="mb-0 text-white-50">273 An Dương Vương, Phường 3, Quận 5, TP.HCM</p>
+        </div>
+        <span>Đồ án môn Phân tích Thiết kế Hướng đối tượng · Nhóm 14</span>
+        <span>© 2026 SGU Library</span>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

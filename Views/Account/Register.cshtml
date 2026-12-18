@@ -1,0 +1,33 @@
+@model HDT_v2.Models.AccountInput
+@{
+    ViewData["Title"] = "Đăng ký độc giả";
+}
+<section class="auth-page auth-page--compact">
+    <div class="auth-card">
+        <a class="auth-back" asp-action="Login">← Trở về đăng nhập</a>
+        <div class="eyebrow">THƯ VIỆN ĐẠI HỌC SÀI GÒN</div>
+        <h1>Tạo tài khoản</h1>
+        <p class="auth-intro">Đăng ký tài khoản độc giả để tra cứu tài liệu và sử dụng dịch vụ thư viện.</p>
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <label asp-for="Name">Họ và tên</label>
+            <input asp-for="Name" class="form-control" autocomplete="name" required />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+            <label asp-for="Username">Tên đăng nhập</label>
+            <input asp-for="Username" class="form-control" autocomplete="username" required />
+            <span asp-validation-for="Username" class="text-danger small"></span>
+            <label asp-for="Email">Email</label>
+            <input asp-for="Email" type="email" class="form-control" autocomplete="email" required />
+            <span asp-validation-for="Email" class="text-danger small"></span>
+            <label asp-for="Phone">Số điện thoại <span class="text-muted">(không bắt buộc)</span></label>
+            <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" />
+            <label asp-for="Password">Mật khẩu</label>
+            <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" required />
+            <span asp-validation-for="Password" class="text-danger small"></span>
+            <label asp-for="ConfirmPassword">Nhập lại mật khẩu</label>
+            <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" required />
+            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            <button class="auth-submit" type="submit">Tạo tài khoản <span>→</span></button>
+        </form>
+    </div>
+</section>
