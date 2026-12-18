@@ -1,0 +1,176 @@
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Trang chủ Thư viện SGU";
+    var books = ViewBag.Books as IEnumerable<Book> ?? [];
+    var signed = User.Identity?.IsAuthenticated == true;
+    var role = User.FindFirst(ClaimTypes.Role)?.Value;
+    var fullName = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
+}
+
+<section class="hero">
+    <div class="hero-copy">
+        <div class="eyebrow">
+            <span class="eyebrow-line"></span>THƯ VIỆN ĐẠI HỌC SÀI GÒN · HỆ THỐNG QUẢN LÝ TRI THỨC
+        </div>
+        <h1>Mở trang sách.<br/><em>Mở một thế giới.</em></h1>
+        <p>Không gian học tập, tra cứu tài liệu học thuật và quản lý dịch vụ thư viện thông minh dành cho toàn thể sinh viên, giảng viên Đại học Sài Gòn.</p>
+
+        <div class="hero-actions d-flex gap-3 align-items-center flex-wrap">
+            @if (!signed)
+            {
+                <a class="btn btn-dark hero-button" asp-controller="Account" asp-action="Login">
+                    Đăng nhập để bắt đầu <span>→</span>
+                </a>
+                <a class="btn btn-outline-dark hero-button" asp-controller="Account" asp-action="Login">
+                    Tra cứu tài liệu
+                </a>
+            }
+            else if (role == Roles.Reader)
+            {
+                <a class="btn btn-dark hero-button" asp-controller="Reader" asp-action="Explore">
+                    Khám phá kho sách <span>→</span>
+                </a>
+                <a class="btn btn-outline-dark hero-button" asp-controller="Reader" asp-action="MyLibrary">
+                    Thư viện của tôi
+                </a>
+            }
+            else if (role == Roles.Librarian)
+            {
+                <a class="btn btn-dark hero-button" asp-controller="Librarian" asp-action="Dashboard">
+                    Bảng điều khiển thủ thư <span>→</span>
+                </a>
+                <a class="btn btn-outline-dark hero-button" asp-controller="Librarian" asp-action="Issue">
+                    Lập phiếu mượn
+                </a>
+            }
+            else if (role == Roles.Admin)
+            {
+                <a class="btn btn-dark hero-button" asp-controller="Admin" asp-action="Index">
+                    Trung tâm quản trị <span>→</span>
+                </a>
+                <a class="btn btn-outline-dark hero-button" asp-controller="Admin" asp-action="Reports">
+                    Báo cáo thống kê
+                </a>
+            }
+        </div>
+
+        <div class="hero-stats">
+            <div>
+                <b>12.800+</b>
+                <small>ĐẦU TÀI LIỆU</small>
+            </div>
+            <div>
+                <b>45.000+</b>
+                <small>BẢN SAO SÁCH</small>
+            </div>
+            <div>
+                <b>2.800+</b>
+                <small>ĐỘC GIẢ HOẠT ĐỘNG</small>
+            </div>
+            <div>
+                <b>99.5%</b>
+                <small>ĐÚNG HẠN</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="hero-art">
+        <div class="art-orb"></div>
+        <div class="book-cover cover-back">
+            <span>THƯ VIỆN SGU</span>
+            <small>AN DƯƠNG VƯƠNG</small>
+        </div>
+        <div class="book-cover cover-front">
+            <small>TRI THỨC SGU · 2026</small>
+            <strong>Mỗi cuốn sách<br/>mở ra một<br/><i>chân trời mới.</i></strong>
+            <span>ĐẠI HỌC SÀI GÒN</span>
+        </div>
+        <div class="art-note">ĐỌC · HỌC · SÁNG TẠO <b>✳</b></div>
+        <div class="art-index">SGU LIBRARY · 2026</div>
+    </div>
+    <div class="hero-edge">TRI THỨC LUÔN Ở TRONG TẦM TAY</div>
+</section>
+
+<section class="feature-strip">
+    <div>
+        <span>01</span>
+        <b>Tra cứu thông minh & tiện lợi</b>
+        <small>Tìm kiếm theo tên sách, tác giả, thể loại và xem tình trạng bản sao sẵn sàng tại các kệ theo thời gian thực.</small>
+    </div>
+    <div>
+        <span>02</span>
+        <b>Quản lý mượn trả đúng đắn</b>
+        <small>Tuân thủ chuẩn quy tắc mượn tối đa 5 cuốn, thời hạn 14 ngày, gia hạn online tối đa 2 lần và cảnh báo hạn tự động.</small>
+    </div>
+    <div>
+        <span>03</span>
+        <b>Hiệu quả & dễ dàng tiến hóa</b>
+        <small>Phục vụ trọn vẹn quy trình công tác thủ thư, theo dõi kho, báo cáo thống kê trực quan và sao lưu dữ liệu an toàn.</small>
+    </div>
+</section>
+
+@if (signed && role == Roles.Reader)
+{
+    <section class="home-books">
+        <div class="section-heading">
+            <div>
+                <div class="eyebrow">TÀI NGUYÊN NỔI BẬT</div>
+                <h2>Tài liệu sinh viên SGU quan tâm nhiều nhất</h2>
+            </div>
+            <a asp-controller="Reader" asp-action="Explore" class="fw-bold">Xem tất cả tài liệu <span>→</span></a>
+        </div>
+        <div class="book-grid">
+            @foreach (var book in books.Take(8))
+            {
+                <a class="catalog-card" asp-controller="Reader" asp-action="Details" asp-route-id="@book.Id">
+                    <div class="mini-cover">
+                        <small>TỦ SÁCH ĐẠI HỌC SGU</small>
+                        <b>@book.Title</b>
+                        <span>@book.Author</span>
+                    </div>
+                    <div class="book-meta">
+                        <span>@book.Category</span>
+                        <strong>@book.Title</strong>
+                        <small>@book.Author · Năm @book.Year</small>
+                        <div class="mt-2 d-flex justify-content-between align-items-center">
+                            <span class="badge @(book.Available > 0 ? "bg-success" : "bg-warning text-dark")">
+                                @(book.Available > 0 ? $"{book.Available} bản sẵn có" : "Đang mượn")
+                            </span>
+                            <small class="text-muted">Kệ @book.Shelf</small>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+else if (!signed)
+{
+    <section class="home-books">
+        <div class="section-heading">
+            <div>
+                <div class="eyebrow">TỦ SÁCH MỚI</div>
+                <h2>Một số tài liệu tiêu biểu</h2>
+            </div>
+            <a asp-controller="Account" asp-action="Login" class="fw-bold">Đăng nhập để xem toàn bộ <span>→</span></a>
+        </div>
+        <div class="book-grid">
+            @foreach (var book in books.Take(4))
+            {
+                <div class="catalog-card">
+                    <div class="mini-cover">
+                        <small>THƯ VIỆN SGU</small>
+                        <b>@book.Title</b>
+                        <span>@book.Author</span>
+                    </div>
+                    <div class="book-meta">
+                        <span>@book.Category</span>
+                        <strong>@book.Title</strong>
+                        <small>@book.Author · @book.Year</small>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-dark btn-sm w-100 mt-2">Đăng nhập để mượn</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}

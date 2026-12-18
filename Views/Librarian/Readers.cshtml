@@ -1,0 +1,142 @@
+@model HDT_v2.Models.LibrarianReadersModel
+@{
+    Layout = "_LayoutLibrarian";
+    ViewData["Title"] = "Độc giả & Thẻ thư viện";
+}
+
+<div class="page-heading d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <span class="admin-kicker">QUẢN TRỊ ĐỘC GIẢ</span>
+        <h1>Độc giả & Thẻ thư viện</h1>
+        <p>Quản lý tài khoản bạn đọc, cấp thẻ mới, tra cứu số sách đang mượn và tình trạng nợ phạt.</p>
+    </div>
+    <button class="btn-sgu" type="button" data-bs-toggle="collapse" data-bs-target="#createReader">
+        <span>＋</span> Cấp thẻ độc giả mới
+    </button>
+</div>
+
+<!-- Form Cấp thẻ độc giả mới (Collapse) -->
+<form id="createReader" class="collapse admin-card p-4 mb-4" asp-action="CreateReader" method="post">
+    <div class="admin-card-heading mb-3">
+        <div>
+            <span class="admin-kicker">HỒ SƠ BẠN ĐỌC MỚI</span>
+            <h2>Cấp tài khoản & Thẻ thư viện SGU</h2>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4 col-sm-6">
+            <label class="form-label fw-bold small">Họ và tên độc giả *</label>
+            <input name="Name" class="form-control" placeholder="VD: Nguyễn Văn An" required/>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label class="form-label fw-bold small">Tên đăng nhập *</label>
+            <input name="Username" class="form-control" placeholder="VD: an.nguyen" required/>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label class="form-label fw-bold small">Địa chỉ Email *</label>
+            <input name="Email" type="email" class="form-control" placeholder="email@sgu.edu.vn" required/>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label class="form-label fw-bold small">Số điện thoại liên hệ</label>
+            <input name="Phone" type="tel" class="form-control" placeholder="0901234567"/>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label class="form-label fw-bold small">Mật khẩu khởi tạo *</label>
+            <div class="password-wrap">
+                <input name="Password" type="password" minlength="8" class="form-control" placeholder="Tối thiểu 8 ký tự" required/>
+                <button type="button" class="toggle-password-btn" aria-label="Hiện/ẩn mật khẩu">👁</button>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6 d-flex align-items-end">
+            <button type="submit" class="btn-sgu w-100 py-2">✓ Hoàn tất cấp thẻ</button>
+        </div>
+    </div>
+    <small class="text-muted d-block mt-2">
+        ℹ Thẻ thư viện mới được cấp sẽ có thời hạn 12 tháng kể từ ngày tạo và tự động kích hoạt tính năng mượn/đặt trước.
+    </small>
+</form>
+
+<section class="admin-card">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <b class="fs-6 text-dark">Tổng cộng: @Model.Readers.Count độc giả</b>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Ô lọc nhanh trên Client tức thì -->
+            <div class="table-quick-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="data-table-filter" data-table="#readersTable" placeholder="Lọc nhanh tên, mã thẻ, email..."/>
+            </div>
+
+            <form asp-action="Readers" method="get" class="d-none d-md-flex m-0">
+                <input name="q" value="@Model.Query" class="form-control form-control-sm" placeholder="Tìm kiếm server..."/>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="readersTable">
+            <thead class="table-light">
+                <tr>
+                    <th>HỌ TÊN ĐỘC GIẢ</th>
+                    <th>MÃ THẺ THƯ VIỆN</th>
+                    <th>LIÊN HỆ</th>
+                    <th>SÁCH ĐANG MƯỢN</th>
+                    <th>NGHĨA VỤ PHẠT</th>
+                    <th>TRẠNG THÁI</th>
+                    <th class="text-end">CHI TIẾT</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var reader in Model.Readers)
+                {
+                    var count = Model.LoanCounts.GetValueOrDefault(reader.Username);
+                    var expiry = reader.CardExpiresAt ?? DateTime.Today.AddYears(1);
+                    var isExpired = expiry < DateTime.Today;
+
+                    <tr>
+                        <td>
+                            <b class="d-block text-dark">@reader.Name</b>
+                            <small class="text-muted">Username: @reader.Username · Mã: @reader.Code</small>
+                        </td>
+                        <td>
+                            <code class="fw-bold text-success fs-6">TV@(DateTime.Today.Year)@(reader.Code.Length >= 4 ? reader.Code[^4..] : reader.Code)</code>
+                            <button type="button" class="btn-copy-code ms-1" data-copy="@reader.Code" title="Sao chép mã thẻ">📋</button>
+                        </td>
+                        <td>
+                            <span class="d-block small">@reader.Email</span>
+                            <small class="text-muted">@(string.IsNullOrEmpty(reader.Phone) ? "Chưa có SĐT" : reader.Phone)</small>
+                        </td>
+                        <td>
+                            <span class="badge @(count >= 5 ? "bg-warning text-dark" : "bg-light text-dark border")">
+                                @count / 5 cuốn
+                            </span>
+                        </td>
+                        <td>
+                            @if (reader.FineBalance > 0)
+                            {
+                                <b class="text-danger">@reader.FineBalance.ToString("N0") đ</b>
+                            }
+                            else
+                            {
+                                <span class="text-success small">✓ Không nợ</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(reader.Locked ? "bg-danger" : isExpired ? "bg-warning text-dark" : "bg-success") p-2">
+                                @(reader.Locked ? "Thẻ bị khóa" : isExpired ? "Thẻ hết hạn" : "Đang hoạt động")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-outline-success btn-sm fw-bold" asp-action="ReaderProfile" asp-route-id="@reader.Code">
+                                Hồ sơ →
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

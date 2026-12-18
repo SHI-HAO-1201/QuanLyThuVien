@@ -1,0 +1,173 @@
+@model HDT_v2.Models.ReaderCatalogModel
+@{
+    Layout = "_LayoutReader";
+    ViewData["Title"] = "Khám phá tài liệu";
+    var categories = ViewBag.Categories as string[] ?? [];
+    var savedIds = ViewBag.SavedBookIds as HashSet<string> ?? [];
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<section class="reader-search-hero">
+    <span class="catalog-kicker">THƯ VIỆN ĐẠI HỌC SÀI GÒN</span>
+    <h1>Tìm một cuốn sách. Mở ngàn ý tưởng.</h1>
+    <p>Tra cứu nguồn tài liệu phong phú phục vụ đào tạo chất lượng cao, nghiên cứu khoa học và phát triển cá nhân.</p>
+    
+    <form method="get" asp-action="Explore" class="catalog-search">
+        <input name="q" value="@Model.Query" placeholder="Nhập tên sách, tác giả, thể loại hoặc mã số (nhấn '/' để tìm)..." aria-label="Tìm kiếm sách"/>
+        <input type="hidden" name="category" value="@Model.Category"/>
+        <input type="hidden" name="fromYear" value="@Model.FromYear"/>
+        <input type="hidden" name="toYear" value="@Model.ToYear"/>
+        <input type="hidden" name="availableOnly" value="@Model.AvailableOnly.ToString().ToLowerInvariant()"/>
+        <input type="hidden" name="language" value="@Model.Language"/>
+        <button type="submit">Tìm kiếm <span>→</span></button>
+    </form>
+</section>
+
+<!-- Nút mở bộ lọc trên màn hình di động -->
+<div class="d-md-none mb-3">
+    <button class="btn btn-outline-success w-100 py-2 d-flex justify-content-between align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#mobileFilterCollapse">
+        <span>⚙ Bộ lọc tìm kiếm (@(string.IsNullOrEmpty(Model.Category) ? "Tất cả" : Model.Category))</span>
+        <span>▼</span>
+    </button>
+</div>
+
+<div class="reader-results-layout">
+    <aside class="reader-filter-card collapse d-md-block" id="mobileFilterCollapse">
+        <form method="get" asp-action="Explore" id="filters">
+            <input type="hidden" name="q" value="@Model.Query"/>
+            <input type="hidden" name="sort" value="@Model.Sort"/>
+            
+            <div class="filter-head">
+                <b>Bộ lọc tài liệu</b>
+                <a asp-action="Explore" class="text-danger">Xóa tất cả</a>
+            </div>
+
+            <section class="filter-section">
+                <h3>THỂ LOẠI</h3>
+                <label class="filter-check">
+                    <input type="radio" name="category" value="" checked="@(string.IsNullOrEmpty(Model.Category))"/>
+                    <span>Tất cả thể loại</span>
+                </label>
+                @foreach (var c in categories)
+                {
+                    <label class="filter-check">
+                        <input type="radio" name="category" value="@c" checked="@(Model.Category == c)"/>
+                        <span>@c</span>
+                    </label>
+                }
+            </section>
+
+            <section class="filter-section">
+                <h3>NĂM XUẤT BẢN</h3>
+                <div class="year-inputs">
+                    <input name="fromYear" type="number" min="1900" max="2100" value="@(Model.FromYear?.ToString() ?? "2015")" aria-label="Từ năm"/>
+                    <span>—</span>
+                    <input name="toYear" type="number" min="1900" max="2100" value="@(Model.ToYear?.ToString() ?? "2026")" aria-label="Đến năm"/>
+                </div>
+                <button type="submit" class="filter-apply btn btn-sm btn-outline-success w-100 mt-2">Áp dụng năm</button>
+            </section>
+
+            <section class="filter-section">
+                <h3>TÌNH TRẠNG SÁCH</h3>
+                <label class="filter-check">
+                    <input name="availableOnly" value="true" type="checkbox" checked="@Model.AvailableOnly" onchange="this.form.submit()"/>
+                    <span>Chỉ hiện sách sẵn có trong kho</span>
+                </label>
+            </section>
+
+            <section class="filter-section">
+                <h3>NGÔN NGỮ</h3>
+                <select name="language" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tất cả ngôn ngữ</option>
+                    <option value="Tiếng Việt" selected="@(Model.Language == "Tiếng Việt")">Tiếng Việt</option>
+                    <option value="Tiếng Anh" selected="@(Model.Language == "Tiếng Anh")">Tiếng Anh</option>
+                </select>
+            </section>
+        </form>
+    </aside>
+
+    <section class="reader-results">
+        <div class="results-heading">
+            <div>
+                <h2>Kết quả tra cứu</h2>
+                <p>Tìm thấy <b>@Model.Total</b> tài liệu@(string.IsNullOrEmpty(Model.Category) ? "" : $" thuộc thể loại '{Model.Category}'")</p>
+            </div>
+            <form method="get" asp-action="Explore" class="sort-form">
+                <input type="hidden" name="q" value="@Model.Query"/>
+                <input type="hidden" name="category" value="@Model.Category"/>
+                <input type="hidden" name="fromYear" value="@Model.FromYear"/>
+                <input type="hidden" name="toYear" value="@Model.ToYear"/>
+                <input type="hidden" name="availableOnly" value="@Model.AvailableOnly"/>
+                <input type="hidden" name="language" value="@Model.Language"/>
+                <select name="sort" onchange="this.form.submit()" class="form-select form-select-sm" aria-label="Sắp xếp kết quả">
+                    <option value="relevance" selected="@(Model.Sort == "relevance")">Liên quan nhất</option>
+                    <option value="newest" selected="@(Model.Sort == "newest")">Mới xuất bản</option>
+                </select>
+            </form>
+        </div>
+
+        @if (Model.Books.Count == 0)
+        {
+            <div class="sgu-card text-center py-5">
+                <div class="fs-1 mb-2">🔍</div>
+                <h4>Không tìm thấy tài liệu phù hợp</h4>
+                <p class="text-muted">Hãy thử thay đổi từ khóa tìm kiếm hoặc bỏ các tiêu chí lọc.</p>
+                <a asp-action="Explore" class="btn btn-outline-success btn-sm mt-2">Xem tất cả tài liệu</a>
+            </div>
+        }
+
+        <div class="reader-book-grid">
+            @foreach (var b in Model.Books)
+            {
+                var isSaved = savedIds.Contains(b.Id);
+                var toneIndex = 1;
+                if (!string.IsNullOrEmpty(b.Id) && char.IsDigit(b.Id[^1]))
+                {
+                    toneIndex = (int.Parse(b.Id[^1..]) % 4) + 1;
+                }
+
+                <article class="reader-book-card">
+                    <a class="reader-book-open" asp-action="Details" asp-route-id="@b.Id">
+                        <div class="reader-book-cover cover-tone-@toneIndex">
+                            <small>TỦ SÁCH SGU</small>
+                            <strong>@b.Title</strong>
+                            <span>@b.Author.ToUpperInvariant()</span>
+                        </div>
+                        <div class="reader-book-copy">
+                            <span class="badge bg-light text-dark border mb-1 align-self-start">@b.Category</span>
+                            <b>@b.Title</b>
+                            <small>Tác giả: @b.Author · Năm @b.Year</small>
+                            <small class="text-muted">Vị trí kệ: @b.Shelf</small>
+                            <span class="@(b.Available > 0 ? "available-text" : "unavailable-text") mt-auto">
+                                @(b.Available > 0 ? $"✓ {b.Available} bản sẵn có" : "⚡ Đang được mượn") <i>→</i>
+                            </span>
+                        </div>
+                    </a>
+                    
+                    <form class="book-save-form" asp-action="@(isSaved ? "RemoveSavedBook" : "SaveBook")" method="post">
+                        <input type="hidden" name="bookId" value="@b.Id"/>
+                        <input type="hidden" name="returnUrl" value="@returnUrl"/>
+                        <button type="submit" class="bookmark-button @(isSaved ? "saved" : "")" title="@(isSaved ? "Đã lưu (Bấm để bỏ)" : "Lưu vào danh sách")" aria-label="@(isSaved ? "Bỏ lưu tài liệu" : "Lưu tài liệu")">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.8L6 21V4.75Z"/>
+                            </svg>
+                        </button>
+                    </form>
+                </article>
+            }
+        </div>
+
+        @if (Model.Pages > 1)
+        {
+            <div class="reader-pagination">
+                <span>Trang @Model.Page / @Model.Pages (Tổng @Model.Total tài liệu)</span>
+                <div>
+                    @for (var p = 1; p <= Model.Pages; p++)
+                    {
+                        <a class="@(p == Model.Page ? "active" : "")" asp-action="Explore" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-fromYear="@Model.FromYear" asp-route-toYear="@Model.ToYear" asp-route-availableOnly="@Model.AvailableOnly" asp-route-language="@Model.Language" asp-route-sort="@Model.Sort" asp-route-page="@p">@p</a>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+</div>

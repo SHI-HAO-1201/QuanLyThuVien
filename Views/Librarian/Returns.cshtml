@@ -1,0 +1,150 @@
+@model HDT_v2.Models.LibrarianReturnPageModel
+@{
+    Layout = "_LayoutLibrarian";
+    ViewData["Title"] = "Nhận trả & Xử lý phạt";
+    var overdue = Model.Loans.Where(l => l.Due.Date < DateTime.Today).ToList();
+    var fee = overdue.Sum(l => (DateTime.Today - l.Due.Date).Days * 2000m);
+}
+
+<div class="page-heading">
+    <div>
+        <span class="admin-kicker">LƯU THÔNG MƯỢN – TRẢ</span>
+        <h1>Nhận trả tài liệu & Xử lý phạt trễ hạn</h1>
+        <p>Tra cứu bản sao đang lưu thông, kiểm tra tình trạng sách, đối chiếu hạn trả và tự động tính toán phí phạt.</p>
+    </div>
+</div>
+
+<!-- 4 Thẻ KPI thống kê lưu thông & phạt -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <small class="text-uppercase fw-bold">Đang lưu thông</small>
+        <strong>@Model.Loans.Count</strong>
+        <span>Bản sao chưa nhận trả</span>
+    </div>
+
+    <div class="kpi-card @(overdue.Count > 0 ? "border-danger bg-danger-subtle" : "")">
+        <small class="text-uppercase fw-bold @(overdue.Count > 0 ? "text-danger" : "")">Phiếu quá hạn</small>
+        <strong class="@(overdue.Count > 0 ? "text-danger" : "text-dark")">@overdue.Count</strong>
+        <span>Phạt 2.000 đ / ngày / bản</span>
+    </div>
+
+    <div class="kpi-card @(fee > 0 ? "border-danger" : "")">
+        <small class="text-uppercase fw-bold">Tổng tiền phạt dự tính</small>
+        <strong class="@(fee > 0 ? "text-danger" : "text-success")">@fee.ToString("N0") đ</strong>
+        <span>Tính đến ngày hôm nay</span>
+    </div>
+
+    <div class="kpi-card">
+        <small class="text-uppercase fw-bold">Tổng độc giả</small>
+        <strong>@Model.Readers.Count</strong>
+        <span>Đang hoạt động trong hệ thống</span>
+    </div>
+</div>
+
+<section class="admin-card">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            <span class="admin-kicker">DANH SÁCH LƯU THÔNG HIỆN HÀNH</span>
+            <h2 class="h5 fw-bold mb-0">Phiếu mượn chưa đóng (@Model.Loans.Count bản sao)</h2>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <!-- Ô tìm kiếm tức thời trên Client (Instant Table Search) -->
+            <div class="table-quick-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="data-table-filter" data-table="#returnsTable" placeholder="Lọc nhanh độc giả, mã sách..."/>
+            </div>
+
+            <!-- Form tìm kiếm server-side nếu cần -->
+            <form method="get" asp-action="Returns" class="d-none d-lg-flex m-0">
+                <input name="q" class="form-control form-control-sm" placeholder="Tìm kiếm server..."/>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Loans.Count == 0)
+    {
+        <div class="admin-empty py-5 text-center text-muted">
+            <span class="fs-1 d-block mb-2">🎉</span>
+            <b>Tuyệt vời! Không có tài liệu nào đang bị lưu giữ quá hạn hoặc cần nhận trả.</b>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="returnsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>ĐỘC GIẢ</th>
+                        <th>TÀI LIỆU / MÃ BẢN SAO</th>
+                        <th>NGÀY MƯỢN</th>
+                        <th>HẠN TRẢ</th>
+                        <th>SỐ NGÀY TRỄ</th>
+                        <th>TIỀN PHẠT TẠM TÍNH</th>
+                        <th class="text-end">THAO TÁC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var loan in Model.Loans.OrderBy(x => x.Due))
+                    {
+                        var reader = Model.Readers.FirstOrDefault(a => a.Username == loan.Reader);
+                        var book = Model.Books.FirstOrDefault(b => b.Id == loan.BookId);
+                        var late = Math.Max(0, (DateTime.Today - loan.Due.Date).Days);
+                        var penalty = late * 2000m;
+
+                        <tr class="@(late > 0 ? "table-danger" : "")">
+                            <td>
+                                <b class="d-block text-dark">@reader?.Name</b>
+                                <small class="text-muted">Mã thẻ: <code>@reader?.Code</code></small>
+                            </td>
+                            <td>
+                                <b class="d-block text-dark">@book?.Title</b>
+                                <small class="text-muted">Mã bản sao: <code class="fw-bold text-success">@loan.CopyId</code></small>
+                            </td>
+                            <td>@loan.Borrowed.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <b class="@(late > 0 ? "text-danger" : "text-dark")">@loan.Due.ToString("dd/MM/yyyy")</b>
+                            </td>
+                            <td>
+                                @if (late > 0)
+                                {
+                                    <span class="badge bg-danger">Trễ @late ngày</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Còn hạn</span>
+                                }
+                            </td>
+                            <td>
+                                @if (penalty > 0)
+                                {
+                                    <b class="text-danger fs-6">@penalty.ToString("N0") đ</b>
+                                    <small class="d-block text-muted">2.000đ/ngày</small>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">0 đ</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="TakeReturn" method="post" class="d-inline m-0" onsubmit="return confirm('Xác nhận nhận lại bản sao @loan.CopyId và đóng phiếu mượn?')">
+                                    <input type="hidden" name="copyId" value="@loan.CopyId"/>
+                                    <button type="submit" class="btn btn-sm btn-success fw-bold px-3">
+                                        ✓ Nhận trả
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="alert alert-warning mt-3 d-flex align-items-center gap-2 small">
+    <span class="fs-5">ℹ</span>
+    <div>
+        <b>Quy định xử lý quá hạn:</b> Mức phạt trễ hạn được quy định là <b>2.000 đ / ngày / bản sao</b>. Số tiền này sẽ tự động được ghi nhận vào nghĩa vụ tài chính của độc giả khi xác nhận nhận trả tài liệu.
+    </div>
+</div>

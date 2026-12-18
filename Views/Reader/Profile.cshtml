@@ -1,0 +1,102 @@
+@model HDT_v2.Models.ReaderProfileInput
+@{
+    Layout = "_LayoutReader";
+    ViewData["Title"] = "Cập nhật hồ sơ cá nhân";
+    var account = ViewBag.Account as HDT_v2.Models.Account;
+}
+
+<div class="reader-page-heading mb-4">
+    <h1 class="h3 fw-bold mb-1">Cập nhật hồ sơ cá nhân</h1>
+    <p class="text-muted mb-0">Quản lý thông tin liên hệ và mật khẩu tài khoản thư viện của bạn.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Cột trái: Thẻ thư viện số SGU -->
+    <div class="col-lg-4 col-md-5">
+        <div class="sgu-digital-card mb-3">
+            <div class="sgu-digital-card-head">
+                <span class="sgu-digital-card-brand">ĐẠI HỌC SÀI GÒN · SGU LIBRARY</span>
+                <div class="sgu-digital-card-chip"></div>
+            </div>
+            <div class="sgu-digital-card-name">@account?.Name</div>
+            <div class="sgu-digital-card-code">Mã độc giả: <b>@account?.Code</b></div>
+            <div class="text-white-50 small mb-2">Trạng thái: <span class="text-warning">● Đang hoạt động</span></div>
+            <div class="sgu-digital-card-barcode">
+                <div class="barcode-lines"></div>
+                <span class="barcode-text">TV-@account?.Code</span>
+            </div>
+        </div>
+
+        <div class="sgu-card p-3">
+            <h2 class="h6 fw-bold mb-2">Lưu ý quản trị tài khoản</h2>
+            <p class="small text-muted mb-0">
+                Họ tên và mã số sinh viên/bạn đọc được quản lý tập trung bởi cán bộ thư viện SGU để đảm bảo tính đúng đắn của dữ liệu. Nếu có sai sót, vui lòng liên hệ quầy dịch vụ tại thư viện để điều chỉnh.
+            </p>
+        </div>
+    </div>
+
+    <!-- Cột phải: Form cập nhật thông tin & Đổi mật khẩu -->
+    <div class="col-lg-8 col-md-7">
+        <form asp-action="Profile" method="post">
+            <div class="sgu-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3 border-bottom pb-2">1. Thông tin liên hệ</h2>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label fw-bold small">Họ và tên</label>
+                        <input value="@account?.Name" class="form-control" readonly disabled/>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label fw-bold small">Mã độc giả</label>
+                        <input value="@account?.Code" class="form-control" readonly disabled/>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Email" class="form-label fw-bold small">Địa chỉ Email *</label>
+                        <input asp-for="Email" type="email" class="form-control" required/>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Phone" class="form-label fw-bold small">Số điện thoại *</label>
+                        <input asp-for="Phone" type="tel" class="form-control" required/>
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sgu-card p-4 mb-4">
+                <h2 class="h5 fw-bold mb-3 border-bottom pb-2">2. Đổi mật khẩu đăng nhập</h2>
+                <p class="small text-muted mb-3">Mật khẩu mới yêu cầu tối thiểu 8 ký tự, bao gồm cả chữ và số. Để trống các ô bên dưới nếu bạn không muốn đổi mật khẩu.</p>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="CurrentPassword" class="form-label fw-bold small">Mật khẩu hiện tại</label>
+                        <div class="password-wrap">
+                            <input asp-for="CurrentPassword" type="password" class="form-control" placeholder="Mật khẩu cũ" autocomplete="current-password"/>
+                            <button type="button" class="toggle-password-btn" aria-label="Hiện/ẩn mật khẩu">👁</button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="NewPassword" class="form-label fw-bold small">Mật khẩu mới</label>
+                        <div class="password-wrap">
+                            <input asp-for="NewPassword" type="password" minlength="8" class="form-control" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password"/>
+                            <button type="button" class="toggle-password-btn" aria-label="Hiện/ẩn mật khẩu">👁</button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ConfirmPassword" class="form-label fw-bold small">Xác nhận mật khẩu mới</label>
+                        <div class="password-wrap">
+                            <input asp-for="ConfirmPassword" type="password" minlength="8" class="form-control" placeholder="Nhập lại" autocomplete="new-password"/>
+                            <button type="button" class="toggle-password-btn" aria-label="Hiện/ẩn mật khẩu">👁</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="small text-muted">Dữ liệu được lưu trữ mã hóa và đồng bộ tức thì.</span>
+                <div class="d-flex gap-2">
+                    <a asp-action="MyLibrary" class="btn btn-outline-secondary">Hủy bỏ</a>
+                    <button type="submit" class="btn btn-success fw-bold px-4">Lưu thay đổi hồ sơ</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

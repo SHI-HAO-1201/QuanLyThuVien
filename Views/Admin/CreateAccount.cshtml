@@ -1,0 +1,148 @@
+@model HDT_v2.Models.AccountInput
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Tạo tài khoản người dùng mới";
+    var keys = HDT_v2.Models.LibraryPermissions.All;
+    var names = (string[])ViewBag.PermissionNames;
+}
+
+<div class="admin-page-heading mb-3">
+    <div>
+        <a class="btn btn-outline-secondary btn-sm mb-2" asp-action="Accounts">← Danh sách tài khoản</a>
+        <span class="admin-kicker">CẤP QUYỀN TRUY CẬP HỆ THỐNG</span>
+        <h1>Tạo tài khoản người dùng mới</h1>
+        <p>Thiết lập thông tin định danh, chọn vai trò và cấu hình bộ quyền truy cập.</p>
+    </div>
+</div>
+
+<form asp-action="CreateAccount" method="post" class="create-account-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+    <div class="row g-4 mb-4">
+        <!-- Cột trái: Thông tin tài khoản -->
+        <div class="col-lg-6 col-md-12">
+            <section class="admin-panel p-4 h-100">
+                <div class="mb-3">
+                    <span class="admin-kicker">THÔNG TIN ĐĂNG NHẬP</span>
+                    <h2 class="h5 fw-bold mb-0">Hồ sơ tài khoản</h2>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label asp-for="Name" class="form-label fw-bold small">Họ và tên *</label>
+                        <input asp-for="Name" class="form-control" placeholder="VD: Lê Thế Hào" required autofocus/>
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label asp-for="Username" class="form-label fw-bold small">Tên đăng nhập *</label>
+                        <input asp-for="Username" class="form-control" placeholder="VD: hao.le" required/>
+                        <span asp-validation-for="Username" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label asp-for="Email" class="form-label fw-bold small">Địa chỉ Email *</label>
+                        <input asp-for="Email" type="email" class="form-control" placeholder="hao.le@sgu.edu.vn" required/>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label asp-for="Phone" class="form-label fw-bold small">Số điện thoại</label>
+                        <input asp-for="Phone" class="form-control" placeholder="0901234567"/>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label asp-for="Password" class="form-label fw-bold small">Mật khẩu *</label>
+                        <div class="password-wrap">
+                            <input asp-for="Password" type="password" minlength="8" class="form-control" placeholder="Tối thiểu 8 ký tự" required/>
+                            <button type="button" class="toggle-password-btn" aria-label="Hiện/ẩn mật khẩu">👁</button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label asp-for="ConfirmPassword" class="form-label fw-bold small">Xác nhận mật khẩu *</label>
+                        <div class="password-wrap">
+                            <input asp-for="ConfirmPassword" type="password" minlength="8" class="form-control" placeholder="Nhập lại mật khẩu" required/>
+                            <button type="button" class="toggle-password-btn" aria-label="Hiện/ẩn mật khẩu">👁</button>
+                        </div>
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-light rounded border mt-3 text-muted small">
+                    ℹ Mật khẩu được mã hóa an toàn bằng thuật toán mật mã trước khi lưu trữ.
+                </div>
+            </section>
+        </div>
+
+        <!-- Cột phải: Vai trò & Phân quyền -->
+        <div class="col-lg-6 col-md-12">
+            <section class="admin-panel p-4 h-100">
+                <div class="mb-3">
+                    <span class="admin-kicker">VAI TRÒ VÀ BỘ QUYỀN TRUY CẬP</span>
+                    <h2 class="h5 fw-bold mb-0">Phân quyền chức năng</h2>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Chọn vai trò người dùng</label>
+                    <div class="row g-2">
+                        @foreach (var (role, label, info) in new[] {
+                            (HDT_v2.Models.Roles.Admin, "Quản trị viên", "Toàn quyền hệ thống & cấu hình"),
+                            (HDT_v2.Models.Roles.Librarian, "Thủ thư", "Xử lý mượn trả, kho & bạn đọc"),
+                            (HDT_v2.Models.Roles.Reader, "Độc giả", "Tra cứu & Đặt trước tài liệu")
+                        })
+                        {
+                            <div class="col-sm-4">
+                                <label class="p-3 border rounded h-100 d-block cursor-pointer bg-light">
+                                    <input type="radio" name="Role" value="@role" checked="@(Model.Role == role)" class="form-check-input me-1"/>
+                                    <b class="d-block small text-dark mt-1">@label</b>
+                                    <small class="text-muted d-block mt-1">@info</small>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="border-top pt-3">
+                    <label class="form-label fw-bold small mb-2">Chi tiết danh sách quyền hạn</label>
+                    <div class="row g-2">
+                        @for (var i = 0; i < keys.Length; i++)
+                        {
+                            <div class="col-sm-6">
+                                <label class="small d-flex align-items-center gap-2 p-1">
+                                    <input type="checkbox" name="Permissions" value="@keys[i]" checked="@(Model.Permissions.Contains(keys[i]))" class="form-check-input"/>
+                                    <span>@names[i]</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+        <a class="btn btn-outline-secondary px-4" asp-action="Accounts">Hủy bỏ</a>
+        <button type="submit" class="btn btn-success fw-bold px-4">✓ Tạo tài khoản người dùng</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    const defaults = {
+        "@HDT_v2.Models.Roles.Admin": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(HDT_v2.Models.LibraryPermissions.ForRole(HDT_v2.Models.Roles.Admin))),
+        "@HDT_v2.Models.Roles.Librarian": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(HDT_v2.Models.LibraryPermissions.ForRole(HDT_v2.Models.Roles.Librarian))),
+        "@HDT_v2.Models.Roles.Reader": []
+    };
+
+    document.querySelectorAll('input[name="Role"]').forEach(r => {
+        r.addEventListener('change', () => {
+            const rolePerms = defaults[r.value] || [];
+            document.querySelectorAll('input[name="Permissions"]').forEach(p => {
+                p.checked = rolePerms.includes(p.value);
+            });
+        });
+    });
+</script>
+}

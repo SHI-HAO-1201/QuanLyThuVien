@@ -1,0 +1,156 @@
+@model HDT_v2.Models.ReaderDetailModel
+@{
+    Layout = "_LayoutReader";
+    ViewData["Title"] = Model.Book.Title;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="reader-breadcrumb">
+    <a asp-action="Explore">Khám phá tài liệu</a>
+    <span>/</span>
+    <a asp-action="Explore" asp-route-category="@Model.Book.Category">@Model.Book.Category</a>
+    <span>/</span>
+    <b>@Model.Book.Title</b>
+</div>
+
+<section class="sgu-card reader-detail-card mb-4">
+    <div class="row g-4">
+        <div class="col-lg-3 col-md-4 text-center">
+            <div class="detail-cover mx-auto">
+                <small>TỦ SÁCH ĐẠI HỌC SGU</small>
+                <b>@Model.Book.Title</b>
+                <span>@Model.Book.Author.ToUpperInvariant()</span>
+                <i>@Model.Book.Category.ToUpperInvariant()</i>
+            </div>
+        </div>
+
+        <div class="col-lg-9 col-md-8">
+            <div class="detail-info ms-0">
+                <span class="badge-available">@Model.Book.Category.ToUpperInvariant()</span>
+                <h1 class="mt-2 mb-1">@Model.Book.Title</h1>
+                <p class="detail-author fs-6">Tác giả: <b class="text-dark">@Model.Book.Author</b></p>
+
+                <div class="detail-facts">
+                    <div>
+                        <span>Mã tài liệu:</span>
+                        <b class="d-inline-flex align-items-center gap-1">
+                            @Model.Book.Id
+                            <button type="button" class="btn-copy-code" data-copy="@Model.Book.Id" title="Sao chép mã sách">📋</button>
+                        </b>
+                    </div>
+                    <div>
+                        <span>Nhà xuất bản:</span>
+                        <b>@(string.IsNullOrEmpty(Model.Book.Publisher) ? "Đang cập nhật" : Model.Book.Publisher)</b>
+                    </div>
+                    <div>
+                        <span>Năm xuất bản:</span>
+                        <b>@Model.Book.Year</b>
+                    </div>
+                    <div>
+                        <span>Ngôn ngữ:</span>
+                        <b>@Model.Book.Language</b>
+                    </div>
+                    <div class="wide">
+                        <span>Phân loại / Kệ sách:</span>
+                        <b>@Model.Book.Classification · Vị trí: @Model.Book.Shelf</b>
+                    </div>
+                </div>
+
+                <div class="detail-callout mt-4">
+                    <div>
+                        <small class="fw-bold text-uppercase">Tình trạng tài nguyên</small>
+                        <strong class="d-block my-1">
+                            @Model.Book.Available / @Model.Book.Copies 
+                            <span>bản sao sẵn sàng phục vụ tại quầy</span>
+                        </strong>
+                        <p class="mb-0 text-muted">
+                            Quy tắc: Khi gửi yêu cầu đặt chỗ và thủ thư xác nhận sẵn sàng, sách sẽ được giữ tối đa <b>3 ngày</b> để bạn đến quầy xuất trình thẻ nhận tài liệu.
+                        </p>
+                    </div>
+
+                    <div class="detail-actions mt-3 mt-sm-0">
+                        @if (Model.CanReserve)
+                        {
+                            <form asp-action="Reserve" method="post" class="m-0">
+                                <input type="hidden" name="bookId" value="@Model.Book.Id"/>
+                                <button type="submit" class="btn btn-success fw-bold px-3 py-2">
+                                    ✓ Đặt chỗ trước tài liệu
+                                </button>
+                            </form>
+                        }
+                        else if (Model.AlreadyReserved)
+                        {
+                            <span class="request-pending badge bg-warning text-dark p-2 fs-6">
+                                ⏳ Đã gửi yêu cầu đặt chỗ
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="request-pending badge bg-secondary p-2 fs-6">
+                                ℹ Đang mượn tài liệu này
+                            </span>
+                        }
+
+                        <form class="detail-save-form m-0" asp-action="@(Model.IsSaved ? "RemoveSavedBook" : "SaveBook")" method="post">
+                            <input type="hidden" name="bookId" value="@Model.Book.Id"/>
+                            <input type="hidden" name="returnUrl" value="@returnUrl"/>
+                            <button type="submit" class="bookmark-button @(Model.IsSaved ? "saved" : "")" title="@(Model.IsSaved ? "Đã lưu" : "Lưu vào danh sách")">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
+                                    <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.8L6 21V4.75Z"/>
+                                </svg>
+                                <span>@(Model.IsSaved ? "Đã lưu" : "Lưu")</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="detail-description mt-4 pt-3 border-top">
+        <h2 class="h5 fw-bold mb-2">Giới thiệu tóm tắt tài liệu</h2>
+        <p class="text-secondary leading-relaxed">
+            @(string.IsNullOrWhiteSpace(Model.Book.Description) ? "Tài liệu chuyên khảo được biên soạn phục vụ chương trình đào tạo của Đại học Sài Gòn." : Model.Book.Description)
+        </p>
+    </div>
+
+    <div class="copy-list mt-4 pt-3 border-top">
+        <div class="copy-list-heading d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">Danh sách từng bản sao lưu kho</h2>
+            <span class="badge bg-light text-dark border">@Model.Copies.Count bản sao</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>MÃ VẠCH (BARCODE)</th>
+                        <th>VỊ TRÍ KỆ</th>
+                        <th>TRẠNG THÁI</th>
+                        <th>HẠN TRẢ DỰ KIẾN</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var copy in Model.Copies)
+                    {
+                        <tr>
+                            <td>
+                                <code class="fw-bold text-success fs-6">@copy.Barcode</code>
+                                <button type="button" class="btn-copy-code ms-1" data-copy="@copy.Barcode" title="Sao chép mã vạch">📋</button>
+                            </td>
+                            <td>@copy.Shelf</td>
+                            <td>
+                                <span class="badge @(copy.Status == "Sẵn sàng" ? "bg-success" : copy.Status == "Đang mượn" ? "bg-secondary" : "bg-warning text-dark")">
+                                    @copy.Status
+                                </span>
+                            </td>
+                            <td>
+                                @(copy.Due.HasValue ? copy.Due.Value.ToString("dd/MM/yyyy") : "—")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

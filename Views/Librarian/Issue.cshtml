@@ -1,0 +1,175 @@
+@model HDT_v2.Models.LibrarianIssuePageModel
+@{
+    Layout = "_LayoutLibrarian";
+    ViewData["Title"] = "Lập phiếu mượn tài liệu";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="admin-kicker">LƯU THÔNG MƯỢN – TRẢ</span>
+        <h1>Lập phiếu mượn tài liệu</h1>
+        <p>Xác thực thẻ độc giả SGU, kiểm tra tình trạng nợ phạt/quá hạn và ghi nhận mượn tài liệu tại quầy.</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Cột trái: Form lập phiếu mượn -->
+    <div class="col-lg-7 col-md-12">
+        <section class="admin-card h-100">
+            <div class="admin-card-heading d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <span class="admin-kicker">GIAO DỊCH TẠI QUẦY</span>
+                    <h2>Thông tin phiếu mượn mới</h2>
+                </div>
+                <span class="badge bg-success p-2">Mở phiếu lưu thông</span>
+            </div>
+
+            <form asp-action="Issue" method="post">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Mã thẻ hoặc tên độc giả SGU *</label>
+                    <input name="ReaderCode" list="reader-options" class="form-control" placeholder="Gõ tìm mã thẻ (VD: DG00241) hoặc tên sinh viên..." required autofocus/>
+                    <datalist id="reader-options">
+                        @foreach (var r in Model.Readers)
+                        {
+                            <option value="@r.Code">@r.Name · @r.Username (@(r.Locked ? "Thẻ bị khóa" : "Hoạt động"))</option>
+                        }
+                    </datalist>
+                    <small class="text-muted">Nhập mã thẻ độc giả hoặc quét từ mã vạch thẻ sinh viên.</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Tài liệu độc giả muốn mượn *</label>
+                    <select name="BookId" class="form-select" required>
+                        <option value="">-- Chọn tài liệu có bản sao sẵn sàng --</option>
+                        @foreach (var b in Model.Books.Where(x => x.Available > 0))
+                        {
+                            <option value="@b.Id">[@b.Id] @b.Title — (@b.Available bản sẵn có / Kệ @b.Shelf)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="alert alert-light border p-3 small mb-3">
+                    <b class="text-success d-block mb-1">Quy định lưu thông thư viện SGU:</b>
+                    <ul class="mb-0 ps-3">
+                        <li>Mỗi độc giả được mượn tối đa <b>5 tài liệu</b> cùng lúc.</li>
+                        <li>Thời hạn mượn mặc định là <b>14 ngày</b> kể từ ngày lập phiếu.</li>
+                        <li>Hệ thống tự động từ chối nếu thẻ đã hết hạn, bị khóa hoặc độc giả đang nợ phí phạt.</li>
+                    </ul>
+                </div>
+
+                <button type="submit" class="btn-sgu py-2 px-4 w-100 fw-bold">
+                    ✓ Xác nhận lập phiếu mượn & Giao sách
+                </button>
+            </form>
+        </section>
+    </div>
+
+    <!-- Cột phải: Hướng dẫn nghiệp vụ & Lối tắt -->
+    <div class="col-lg-5 col-md-12">
+        <aside class="admin-card h-100 d-flex flex-column justify-content-between">
+            <div>
+                <span class="admin-kicker">QUY TRÌNH CHUẨN</span>
+                <h2 class="h5 fw-bold mb-3">4 Bước xử lý tại quầy</h2>
+                <ol class="small text-secondary ps-3 leading-relaxed">
+                    <li class="mb-2"><b>Quét hoặc nhập mã thẻ:</b> Kiểm tra thông tin sinh viên và hạn dùng thẻ thư viện.</li>
+                    <li class="mb-2"><b>Chọn tài liệu:</b> Lấy đúng sách trên kệ theo phân loại hoặc hàng giữ sẵn.</li>
+                    <li class="mb-2"><b>Tạo phiếu mượn:</b> Hệ thống tự động chọn bản sao có sẵn và đặt hạn trả 14 ngày.</li>
+                    <li class="mb-2"><b>Bàn giao & Nhắc nhở:</b> Nhắc độc giả giữ gìn sách và có thể gia hạn online tối đa 2 lần qua website.</li>
+                </ol>
+            </div>
+
+            <div class="p-3 bg-light rounded border mt-3">
+                <span class="d-block small text-muted mb-1">Cần nhận trả sách hoặc thu tiền phạt?</span>
+                <a asp-action="Returns" class="btn btn-outline-success btn-sm w-100 fw-bold">
+                    Chuyển sang màn hình Nhận trả & Xử lý phạt →
+                </a>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- Hàng đợi đặt chỗ trực tuyến -->
+<section class="admin-card">
+    <div class="admin-card-heading d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="admin-kicker">ĐẶT CHỖ TỪ XA</span>
+            <h2>Yêu cầu đặt trước của bạn đọc (@Model.Requests.Count)</h2>
+            <p>Xử lý giao sách đặt trước cho độc giả khi đến quầy dịch vụ.</p>
+        </div>
+    </div>
+
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="admin-empty py-4 text-center text-muted">
+            <span class="fs-2 d-block">✓</span>
+            Không có yêu cầu đặt trước nào tồn đọng.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>TÀI LIỆU</th>
+                        <th>ĐỘC GIẢ</th>
+                        <th>THỜI GIAN GỬI</th>
+                        <th>TRẠNG THÁI</th>
+                        <th class="text-end">THAO TÁC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var request in Model.Requests)
+                    {
+                        var book = Model.Books.FirstOrDefault(b => b.Id == request.BookId);
+                        var reader = Model.Readers.FirstOrDefault(a => a.Username == request.Reader);
+                        var isReady = request.Status == "Sẵn sàng nhận";
+
+                        <tr>
+                            <td>
+                                <b class="d-block text-dark">@book?.Title</b>
+                                <small class="text-muted">Mã yêu cầu: @request.Id · Vị trí: @book?.Shelf</small>
+                                @if (isReady && !string.IsNullOrEmpty(request.CopyBarcode))
+                                {
+                                    <small class="text-success d-block fw-bold">
+                                        Mã bản sao: <code>@request.CopyBarcode</code> · Giữ đến: @request.ExpiresAt?.ToString("dd/MM HH:mm")
+                                    </small>
+                                }
+                            </td>
+                            <td>
+                                <b>@reader?.Name</b>
+                                <small class="d-block text-muted">Mã thẻ: @reader?.Code</small>
+                            </td>
+                            <td>@request.Requested.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                <span class="badge @(isReady ? "bg-success" : "bg-warning text-dark") p-2">
+                                    @request.Status
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                @if (isReady)
+                                {
+                                    <form asp-action="FulfillReservation" method="post" class="d-inline m-0">
+                                        <input type="hidden" name="id" value="@request.Id"/>
+                                        <button type="submit" class="btn btn-sm btn-success fw-bold">
+                                            ✓ Giao tại quầy
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="MarkReady" method="post" class="d-inline m-0">
+                                        <input type="hidden" name="id" value="@request.Id"/>
+                                        <button type="submit" class="btn btn-sm btn-outline-success fw-bold">
+                                            Xử lý · Sẵn sàng
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,149 @@
+@using System.Security.Claims
+@{
+    var name = User.FindFirst("FullName")?.Value ?? User.Identity?.Name;
+    var menu = ViewBag.Menu as string ?? "Dashboard";
+    var admin = User.IsInRole(Roles.Admin);
+    var canReports = User.HasClaim("LibraryPermission", "reports");
+    var canCatalog = User.HasClaim("LibraryPermission", "catalog");
+    var canReaders = User.HasClaim("LibraryPermission", "readers");
+    var canCirculation = User.HasClaim("LibraryPermission", "circulation");
+    var canStock = User.HasClaim("LibraryPermission", "stock");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>@ViewData["Title"] · Nghiệp vụ Thư viện SGU</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/css/sgu-common.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/css/librarian.css" asp-append-version="true"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet"/>
+</head>
+<body class="librarian-site">
+    <div class="admin-wrapper">
+        <!-- Sidebar nghiệp vụ -->
+        <aside class="admin-sidebar" id="librarianSidebar">
+            <a class="sidebar-brand" asp-controller="Librarian" asp-action="Dashboard">
+                <span class="brand-box">S</span>
+                <span>
+                    <b>THƯ VIỆN SGU</b>
+                    <small>Cán bộ thư viện</small>
+                </span>
+            </a>
+
+            <nav class="admin-menu">
+                @if (canReports)
+                {
+                    <div class="sidebar-group-title">TỔNG QUAN</div>
+                    <a class="sidebar-link @(menu == "Dashboard" ? "active" : "")" asp-controller="Librarian" asp-action="Dashboard">
+                        <span>📊</span> Bảng điều khiển
+                    </a>
+                }
+                @if (canCirculation)
+                {
+                    <div class="sidebar-group-title">LƯU THÔNG MƯỢN – TRẢ</div>
+                    <a class="sidebar-link @(menu == "Issue" ? "active" : "")" asp-controller="Librarian" asp-action="Issue">
+                        <span>↗</span> Lập phiếu mượn
+                    </a>
+                    <a class="sidebar-link @(menu == "Returns" ? "active" : "")" asp-controller="Librarian" asp-action="Returns">
+                        <span>↙</span> Nhận trả & Xử lý phạt
+                    </a>
+                }
+                @if (canCatalog || canReaders)
+                {
+                    <div class="sidebar-group-title">DANH MỤC & ĐỘC GIẢ</div>
+                }
+                @if (canCatalog)
+                {
+                    <a class="sidebar-link @(menu == "Catalog" ? "active" : "")" asp-controller="Librarian" asp-action="Catalog">
+                        <span>📚</span> Quản lý tài liệu
+                    </a>
+                }
+                @if (canReaders)
+                {
+                    <a class="sidebar-link @(menu == "Readers" ? "active" : "")" asp-controller="Librarian" asp-action="Readers">
+                        <span>👥</span> Độc giả & Thẻ thư viện
+                    </a>
+                }
+                @if (canStock)
+                {
+                    <div class="sidebar-group-title">KHO & NGUỒN CUNG</div>
+                    <a class="sidebar-link @(menu == "Stock" ? "active" : "")" asp-controller="Librarian" asp-action="Stock">
+                        <span>📦</span> Kho & Nhà cung cấp
+                    </a>
+                }
+                @if (admin)
+                {
+                    <div class="sidebar-group-title">QUẢN TRỊ VIÊN</div>
+                    <a class="sidebar-link" asp-controller="Admin" asp-action="Reports">
+                        <span>⚙</span> Sang không gian Admin
+                    </a>
+                }
+            </nav>
+
+            <div class="sidebar-user">
+                <span class="staff-avatar">@(name?.Substring(0, 1) ?? "T")</span>
+                <span>
+                    <b>@name</b>
+                    <small>@(admin ? "Quản trị viên" : "Thủ thư chuyên trách")</small>
+                </span>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    <button type="submit" title="Đăng xuất khỏi ca trực" aria-label="Đăng xuất">⎋</button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Khu vực nội dung -->
+        <div class="admin-content-area">
+            <header class="admin-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="sgu-mobile-toggle" aria-label="Mở menu di động">☰</button>
+                    <div>
+                        <small>THƯ VIỆN ĐẠI HỌC SÀI GÒN · PHÂN HỆ THỦ THƯ</small>
+                        <b>@ViewData["Title"]</b>
+                    </div>
+                </div>
+
+                <div class="topbar-tools">
+                    @if (canCatalog)
+                    {
+                        <form asp-controller="Librarian" asp-action="Catalog" method="get" class="d-none d-md-flex">
+                            <input name="q" placeholder="Tra cứu tài liệu nhanh (nhấn '/' để tìm)..."/>
+                            <button type="submit" aria-label="Tìm kiếm">🔍</button>
+                        </form>
+                    }
+                    <span class="topbar-user">
+                        <i></i>
+                        <span>@name</span>
+                        <small>PHIÊN LÀM VIỆC</small>
+                    </span>
+                </div>
+            </header>
+
+            <main class="admin-main">
+                @if (TempData["Message"] is string msg)
+                {
+                    <div class="admin-alert success d-none">✓ @msg</div>
+                }
+                @if (TempData["Error"] is string err)
+                {
+                    <div class="admin-alert error d-none">! @err</div>
+                }
+                @RenderBody()
+            </main>
+
+            <footer class="admin-footer">
+                THƯ VIỆN ĐẠI HỌC SÀI GÒN 
+                <span>Phiên làm việc cán bộ thư viện · Giờ hệ thống UTC+7 · © 2026</span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

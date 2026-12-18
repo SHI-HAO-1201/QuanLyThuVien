@@ -1,0 +1,299 @@
+@model HDT_v2.Models.LibrarianStockPageModel
+@{
+    Layout = "_LayoutLibrarian";
+    ViewData["Title"] = "Kho tài liệu & Nhà cung cấp";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="admin-kicker">QUẢN TRỊ KHO & BỔ SUNG</span>
+        <h1>Kho tài liệu & Nhà cung cấp</h1>
+        <p>Lập phiếu nhập kho bổ sung học liệu, quản lý đối tác cung ứng và tự động cập nhật số bản sao.</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Cột trái: Danh sách nhà cung cấp -->
+    <div class="col-lg-5 col-md-12">
+        <section class="admin-card h-100">
+            <div class="admin-card-heading d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <span class="admin-kicker">ĐỐI TÁC CUNG ỨNG</span>
+                    <h2>Nhà cung cấp (@Model.Suppliers.Count)</h2>
+                </div>
+                <span class="badge bg-success">Đang hợp tác</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3">
+                @foreach (var s in Model.Suppliers)
+                {
+                    <div class="p-3 bg-light rounded border d-flex align-items-center gap-3">
+                        <div class="supplier-mark bg-white border">📦</div>
+                        <div class="flex-grow-1">
+                            <b class="d-block text-dark">@s.Name</b>
+                            <small class="text-muted d-block">Mã: @s.Id · Điện thoại: @s.Phone</small>
+                            <small class="text-muted d-block">Địa chỉ: @s.Address</small>
+                        </div>
+                        <span class="badge @(s.Active ? "bg-success" : "bg-secondary")">
+                            @(s.Active ? "Hoạt động" : "Tạm ngưng")
+                        </span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <!-- Cột phải: Form lập phiếu nhập mới -->
+    <div class="col-lg-7 col-md-12">
+        <section class="admin-card h-100">
+            <div class="admin-card-heading mb-3">
+                <div>
+                    <span class="admin-kicker">BỔ SUNG HỌC LIỆU</span>
+                    <h2>Lập phiếu nhập kho mới</h2>
+                </div>
+            </div>
+
+            <form asp-action="Stock" method="post" id="stock-form">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Chọn nhà cung cấp *</label>
+                    <select name="SupplierId" class="form-select" required>
+                        <option value="">-- Chọn đối tác cung cấp --</option>
+                        @foreach (var s in Model.Suppliers.Where(x => x.Active))
+                        {
+                            <option value="@s.Id">@s.Name (@s.Id)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label fw-bold small mb-0">Danh sách tài liệu nhập</label>
+                    <button type="button" class="btn btn-outline-success btn-sm fw-bold" id="add-stock-line">
+                        ＋ Thêm dòng sách
+                    </button>
+                </div>
+
+                <div id="stock-lines">
+                    <div class="stock-input-row border rounded p-3 mb-2 bg-light">
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="small text-muted d-block mb-1">Tài liệu nhập *</label>
+                                <select name="Lines[0].BookId" class="form-select form-select-sm" required>
+                                    <option value="">-- Chọn sách --</option>
+                                    @foreach (var b in Model.Books)
+                                    {
+                                        <option value="@b.Id">[@b.Id] @b.Title</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted d-block mb-1">Số lượng *</label>
+                                <input name="Lines[0].Quantity" type="number" value="1" min="1" class="form-control form-control-sm" required/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted d-block mb-1">Đơn giá (đ) *</label>
+                                <input name="Lines[0].UnitPrice" type="number" value="50000" min="0" step="5000" class="form-control form-control-sm" required/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chỗ JavaScript tự động hiển thị tổng tiền dự kiến -->
+                <div id="stock-total-display" class="stock-total-summary">
+                    <span>Tổng giá trị nhập kho dự kiến:</span>
+                    <b>0 đ</b>
+                </div>
+
+                <button type="submit" class="btn-sgu w-100 py-2 fw-bold">
+                    ✓ Hoàn tất lập phiếu nhập kho & Tăng bản sao
+                </button>
+            </form>
+        </section>
+    </div>
+</div>
+
+<section class="admin-card mb-4 border-start border-4 border-warning">
+    <div class="admin-card-heading mb-3">
+        <div>
+            <span class="admin-kicker">GHI NHẬN DOANH THU</span>
+            <h2>Thanh lý tài liệu</h2>
+            <p class="text-muted mb-0">Chỉ thanh lý số bản đang sẵn có; sách đang mượn hoặc giữ chỗ không thể thanh lý.</p>
+        </div>
+    </div>
+    <form asp-action="Liquidate" method="post" id="liquidation-form">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-bold small">Đại lý sách nhận thanh lý *</label>
+                <select name="SupplierId" class="form-select" required>
+                    <option value="">-- Chọn đại lý --</option>
+                    @foreach (var s in Model.Suppliers.Where(x => x.Active))
+                    {
+                        <option value="@s.Id">@s.Name (@s.Id)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-bold small">Lý do thanh lý *</label>
+                <select name="Reason" class="form-select" required>
+                    <option value="">-- Chọn lý do --</option>
+                    <option value="Tài liệu hư hỏng">Tài liệu hư hỏng</option>
+                    <option value="Tài liệu cũ, không còn phù hợp">Tài liệu quá cũ, không còn phù hợp</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-bold small">Tài liệu *</label>
+                <select name="Lines[0].BookId" id="liquidation-book" class="form-select" required>
+                    <option value="">-- Chọn tài liệu --</option>
+                    @foreach (var b in Model.Books.Where(x => x.Available > 0))
+                    {
+                        <option value="@b.Id" data-available="@b.Available">[@b.Id] @b.Title · còn @b.Available bản</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small">Số bản *</label>
+                <input name="Lines[0].Quantity" id="liquidation-quantity" type="number" value="1" min="1" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold small">Giá đại lý trả mỗi bản (đ) *</label>
+                <input name="Lines[0].UnitPrice" id="liquidation-price" type="number" value="0" min="0" step="1000" class="form-control" required />
+            </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3">
+            <div class="fw-bold">Doanh thu thanh lý sách dự kiến: <span id="liquidation-total" class="text-success">0 đ</span></div>
+            <button type="submit" class="btn btn-warning fw-bold px-4">Ghi nhận thanh lý & doanh thu</button>
+        </div>
+    </form>
+</section>
+
+<section class="admin-card mb-4">
+    <div class="admin-card-heading mb-3">
+        <div>
+            <span class="admin-kicker">SỔ DOANH THU</span>
+            <h2>Lịch sử thanh lý sách</h2>
+        </div>
+        <strong class="text-success">Tổng cộng: @Model.Liquidations.Sum(x => x.Revenue).ToString("N0") đ</strong>
+    </div>
+    @if (Model.Liquidations.Count == 0)
+    {
+        <div class="admin-empty py-4 text-center text-muted">Chưa có khoản thu thanh lý sách.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>MÃ PHIẾU</th><th>ĐẠI LÝ</th><th>LÝ DO</th><th>TÀI LIỆU</th><th>THỜI GIAN</th><th>THỦ THƯ</th><th class="text-end">DOANH THU THANH LÝ SÁCH</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Liquidations)
+                    {
+                        var supplier = Model.Suppliers.FirstOrDefault(s => s.Id == item.SupplierId);
+                        <tr>
+                            <td><code>@item.Id</code></td>
+                            <td>@supplier?.Name</td>
+                            <td>@item.Reason</td>
+                            <td>@foreach (var line in item.Lines) { var book = Model.Books.FirstOrDefault(b => b.Id == line.BookId); <div>@book?.Title · @line.Quantity bản × @line.UnitPrice.ToString("N0") đ</div> }</td>
+                            <td>@item.LiquidatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@item.Librarian</td>
+                            <td class="text-end fw-bold text-success">@item.Revenue.ToString("N0") đ</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<!-- Lịch sử phiếu nhập gần đây -->
+<section class="admin-card">
+    <div class="admin-card-heading mb-3">
+        <div>
+            <span class="admin-kicker">LỊCH SỬ KHO</span>
+            <h2>Các phiếu nhập kho gần đây</h2>
+        </div>
+    </div>
+
+    @if (Model.Receipts.Count == 0)
+    {
+        <div class="admin-empty py-4 text-center text-muted">
+            <span class="fs-2 d-block">📦</span>
+            Chưa có phiếu nhập kho nào được ghi nhận.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>MÃ PHIẾU NHẬP</th>
+                        <th>NHÀ CUNG CẤP</th>
+                        <th>THỜI GIAN NHẬP</th>
+                        <th>THỦ THƯ LẬP PHIẾU</th>
+                        <th>TỔNG BẢN SAO</th>
+                        <th class="text-end">TỔNG GIÁ TRỊ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var receipt in Model.Receipts)
+                    {
+                        var supplier = Model.Suppliers.FirstOrDefault(s => s.Id == receipt.SupplierId);
+                        <tr>
+                            <td>
+                                <code class="fw-bold text-success fs-6">@receipt.Id</code>
+                            </td>
+                            <td>
+                                <b>@supplier?.Name</b>
+                                <small class="text-muted d-block">Mã: @receipt.SupplierId</small>
+                            </td>
+                            <td>@receipt.ReceivedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@receipt.Librarian</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    @receipt.Lines.Sum(x => x.Quantity) bản sao
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <b class="text-success fs-6">@receipt.Total.ToString("N0") đ</b>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+<script>
+    const liquidationBook = document.getElementById('liquidation-book');
+    const liquidationQuantity = document.getElementById('liquidation-quantity');
+    const liquidationPrice = document.getElementById('liquidation-price');
+    const updateLiquidation = () => {
+        const available = Number(liquidationBook.selectedOptions[0]?.dataset.available || 0);
+        liquidationQuantity.max = available || 1;
+        if (available && Number(liquidationQuantity.value) > available) liquidationQuantity.value = available;
+        document.getElementById('liquidation-total').textContent = (Number(liquidationQuantity.value || 0) * Number(liquidationPrice.value || 0)).toLocaleString('vi-VN') + ' đ';
+    };
+    liquidationBook.addEventListener('change', updateLiquidation);
+    liquidationQuantity.addEventListener('input', updateLiquidation);
+    liquidationPrice.addEventListener('input', updateLiquidation);
+    updateLiquidation();
+
+    document.getElementById('add-stock-line').addEventListener('click', () => {
+        const root = document.getElementById('stock-lines');
+        const rows = root.querySelectorAll('.stock-input-row');
+        const i = rows.length;
+        const row = rows[0].cloneNode(true);
+
+        row.querySelectorAll('select, input').forEach(el => {
+            el.name = el.name.replace(/Lines\[\d+\]/, `Lines[${i}]`);
+            if (el.tagName === 'SELECT') el.selectedIndex = 0;
+            else if (el.name.endsWith('.Quantity')) el.value = 1;
+            else el.value = 50000;
+        });
+
+        root.appendChild(row);
+        // Kích hoạt tính lại tổng tiền
+        root.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+</script>
+}
